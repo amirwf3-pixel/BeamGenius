@@ -98,7 +98,7 @@ Source: Mabhas 9 (1399), PDF pages 22–23, printed pages 113–114, Clauses 9-8
 
 - For f'c ≤ 55 MPa: α0 = 0.85
 
-- For f'c > 55 MPa: α0 = max(0.85 - 0.004 × (f'c - 55), 0.75)
+- For f'c > 55 MPa: α0 = max(0.85 - (0.022 / 7) × (f'c - 55), 0.70)
 
 
 
@@ -559,4 +559,3 @@ The following shall NOT be implemented as executable engineering rules until sou
 
 
 No unverified OCR value shall be used as an engineering calculation rule.
-

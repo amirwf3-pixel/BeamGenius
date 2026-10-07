@@ -197,7 +197,7 @@ def test_engine_module_does_not_import_reference_package() -> None:
 
     import beamgenius.engine.transverse_reinforcement_mabhas9 as mod
 
-    with open(mod.__file__) as handle:  # noqa: SIM115
+    with open(mod.__file__, encoding="utf-8") as handle:  # noqa: SIM115
         tree = ast.parse(handle.read())
 
     imported: list[str] = []

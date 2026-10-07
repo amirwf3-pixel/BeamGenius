@@ -56,7 +56,7 @@ RULE_BG_FLEX_STRESS_BLOCK = RuleReference(
     ),
     symbolic_formula=(
         "a = beta_1 * c; beta_1 = 0.85 (f'c <= 28) else max(0.85 - 0.05*(f'c - 28)/7, 0.65); "
-        "alpha_0 = 0.85 (f'c <= 55) else max(0.85 - 0.004*(f'c - 55), 0.75)"
+        "alpha_0 = 0.85 (f'c <= 55) else max(0.85 - (0.022/7)*(f'c - 55), 0.70)"
     ),
     description=(
         "Equivalent rectangular concrete compression stress-block intensity factor "

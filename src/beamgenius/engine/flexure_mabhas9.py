@@ -79,9 +79,9 @@ BG_FLEX_BETA1_STEP_COEFF: float = 0.05
 BG_FLEX_BETA1_STEP_DIVISOR_MPA: float = 7.0
 
 BG_FLEX_ALPHA0_DEFAULT: float = 0.85
-BG_FLEX_ALPHA0_MIN: float = 0.75
+BG_FLEX_ALPHA0_MIN: float = 0.70
 BG_FLEX_ALPHA0_THRESHOLD_FC_MPA: float = 55.0
-BG_FLEX_ALPHA0_SLOPE_PER_MPA: float = 0.004
+BG_FLEX_ALPHA0_SLOPE_NUMERATOR: float = 0.022
 
 # BG-FLEX-STRAIN-LIMIT & BG-FLEX-PHI-FACTOR (Mabhas 9 Clauses 9-8-2-2-3, 9-7-4-2..9-7-4-4, Table 9-7-2, 9-11-2-3)
 BG_FLEX_EPSILON_CU: float = 0.003
@@ -124,8 +124,7 @@ def _compute_alpha0_beta1(fc_prime_mpa: float) -> tuple[float, float]:
     else:
         alpha_0 = max(
             BG_FLEX_ALPHA0_DEFAULT
-            - BG_FLEX_ALPHA0_SLOPE_PER_MPA
-            * (fc_prime_mpa - BG_FLEX_ALPHA0_THRESHOLD_FC_MPA),
+            - (BG_FLEX_ALPHA0_SLOPE_NUMERATOR / BG_FLEX_BETA1_STEP_DIVISOR_MPA) * (fc_prime_mpa - BG_FLEX_ALPHA0_THRESHOLD_FC_MPA),
             BG_FLEX_ALPHA0_MIN,
         )
 

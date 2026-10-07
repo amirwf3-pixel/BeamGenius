@@ -76,8 +76,7 @@ Formula / Requirement:
    - For f'c ≤ 55 MPa:
      α0 = 0.85   [Clause 9-8-2-2-6]
    - For f'c > 55 MPa:
-     α0 = max(0.85 - 0.004 × (f'c - 55), 0.75)   [Eq. (9-8-4)]
-
+       a0 = max(0.85 - (0.022 / 7) � (f'c - 55), 0.70)   [Eq. (9-8-4)]
 Applicability:
 
 Non-prestressed reinforced concrete flexural members designed under Mabhas 9 Chapter 9-8 with specified concrete compressive strength 20 MPa ≤ f'c ≤ 70 MPa (Clause 9-3-3-3).
@@ -224,7 +223,7 @@ Formula / Requirement:
 For a rectangular singly-reinforced non-prestressed beam section of width b = bw and effective depth d with tensile reinforcement area As:
 
 1. Stress-block parameters (`BG-FLEX-STRESS-BLOCK`):
-   - α0 = 0.85 for f'c ≤ 55 MPa; α0 = max(0.85 - 0.004 × (f'c - 55), 0.75) for f'c > 55 MPa
+   - a0 = 0.85 for f'c = 55 MPa; a0 = max(0.85 - (0.022 / 7) � (f'c - 55), 0.70) for f'c > 55 MPa
    - β1 = 0.85 for f'c ≤ 28 MPa; β1 = max(0.85 - 0.05 × (f'c - 28) / 7, 0.65) for f'c > 28 MPa
 
 2. Equilibrium and strain compatibility (`BG-FLEX-STRAIN-LIMIT`):

@@ -68,7 +68,7 @@ from beamgenius.engine.detailing_bundle_mabhas9 import (
 from beamgenius.engine.flexure_mabhas9 import (
     BG_FLEX_ALPHA0_DEFAULT,
     BG_FLEX_ALPHA0_MIN,
-    BG_FLEX_ALPHA0_SLOPE_PER_MPA,
+    BG_FLEX_ALPHA0_SLOPE_NUMERATOR,
     BG_FLEX_ALPHA0_THRESHOLD_FC_MPA,
     BG_FLEX_BETA1_MAX,
     BG_FLEX_BETA1_MIN,
@@ -149,7 +149,7 @@ from beamgenius.engine.shear_mabhas9 import (
 __all__ = [
     "BG_FLEX_ALPHA0_DEFAULT",
     "BG_FLEX_ALPHA0_MIN",
-    "BG_FLEX_ALPHA0_SLOPE_PER_MPA",
+    "BG_FLEX_ALPHA0_SLOPE_NUMERATOR",
     "BG_FLEX_ALPHA0_THRESHOLD_FC_MPA",
     "BG_FLEX_BETA1_MAX",
     "BG_FLEX_BETA1_MIN",

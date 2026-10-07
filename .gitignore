@@ -3,3 +3,6 @@ ocr/
 extracted/
 verification/
 working/
+
+__pycache__/
+*.py[cod]

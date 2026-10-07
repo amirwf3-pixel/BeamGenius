@@ -180,7 +180,7 @@ H.24-verified.** It is recorded here only to define the model the derivation mus
 Equilibrium / stress block:
     a = As·fy / (α0·f′c·b)                    [T = C, C = α0·f′c·b·a]
     α0 = 0.85                       (f′c ≤ 55 MPa)
-    α0 = max(0.85 − 0.004(f′c − 55), 0.75)    (f′c > 55 MPa)
+    a0 = max(0.85 - (0.022/7)(f'c - 55), 0.70)    (f'c > 55 MPa)
     β1 = 0.85                       (f′c ≤ 28 MPa)
     β1 = max(0.85 − 0.05(f′c − 28)/7, 0.65)   (f′c > 28 MPa)
 

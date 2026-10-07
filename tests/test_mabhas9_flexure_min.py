@@ -307,30 +307,30 @@ def test_mabhas9_stress_block_boundaries_beta1_and_alpha0() -> None:
         0.85 - 0.05 * 27.0 / 7.0, rel=1e-12
     )
 
-    # 5. Exact beta_1 lower cutoff: f'c = 56 MPa -> beta_1 = 0.65, alpha_0 = 0.85 - 0.004*(1) = 0.846
+    # 5. Exact beta_1 lower cutoff: f'c = 56 MPa -> beta_1 = 0.65, alpha_0 = 0.85 - (0.022/7)*(1)
     step_56 = evaluate_mabhas9_stress_block_parameters(
         ConcreteMaterial(fc_prime_mpa=56.0)
     )
     assert step_56.outcome == EvaluationOutcome.COMPUTED
     assert step_56.intermediate_values["beta_1"] == pytest.approx(0.65, rel=1e-12)
-    assert step_56.intermediate_values["alpha_0"] == pytest.approx(0.846, rel=1e-12)
+    assert step_56.intermediate_values["alpha_0"] == pytest.approx(0.85 - (0.022 / 7.0), rel=1e-12)
 
-    # 6. Upper structural limit f'c = 70 MPa -> beta_1 = 0.65, alpha_0 = 0.85 - 0.004*(15) = 0.79
+    # 6. Upper structural limit f'c = 70 MPa -> beta_1 = 0.65, alpha_0 = 0.85 - (0.022/7)*15
     step_70 = evaluate_mabhas9_stress_block_parameters(
         ConcreteMaterial(fc_prime_mpa=70.0)
     )
     assert step_70.outcome == EvaluationOutcome.COMPUTED
     assert step_70.intermediate_values["beta_1"] == pytest.approx(0.65, rel=1e-12)
-    assert step_70.intermediate_values["alpha_0"] == pytest.approx(0.79, rel=1e-12)
+    assert step_70.intermediate_values["alpha_0"] == pytest.approx(0.85 - (0.022 / 7.0) * 15.0, rel=1e-12)
 
-    # 7. Lower cutoff of alpha_0 = 0.75 at f'c >= 80 MPa (when code f'c bounds are disabled)
+    # 7. Alpha_0 remains above its 0.70 lower bound at f'c = 85 MPa (when code f'c bounds are disabled)
     step_85 = evaluate_mabhas9_stress_block_parameters(
         ConcreteMaterial(fc_prime_mpa=85.0),
         enforce_code_fc_bounds=False,
     )
     assert step_85.outcome == EvaluationOutcome.COMPUTED
     assert step_85.intermediate_values["beta_1"] == pytest.approx(0.65, rel=1e-12)
-    assert step_85.intermediate_values["alpha_0"] == pytest.approx(0.75, rel=1e-12)
+    assert step_85.intermediate_values["alpha_0"] == pytest.approx(0.85 - (0.022 / 7.0) * 30.0, rel=1e-12)
 
     # 8. Clause 9-3-3-3 concrete bounds enforced by default
     step_below_20 = evaluate_mabhas9_stress_block_parameters(
