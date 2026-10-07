@@ -682,4 +682,4 @@ def test_no_duplicate_rule_ids() -> None:
 
 def test_executable_count_is_63() -> None:
     """Stage H.5 delivered 60 executable rules; H.7 added 2 and H.8 added 1."""
-    assert len(list_mabhas9_executable_rules()) == 63
+    assert len(list_mabhas9_executable_rules()) == 64

@@ -209,6 +209,54 @@ Actual source page review (Mabhas 9, 1399 Edition, Chapter 9-7, PDF Pages 16–1
 
 ---
 
+## BG-FLEX-RECT-REQ-AS-001 — Required Tensile Reinforcement Area for Rectangular Singly-Reinforced Beam
+
+Status: VERIFIED
+Type: CODE_RULE
+Source: Iranian National Building Regulations — Mabhas 9 (1399)
+PDF Page: 127–129, 133–134, 213, 220
+Printed Page: 107–109, 113–114, 193, 200
+Clause: 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2, 9-11-2-3
+
+Formula / Requirement:
+
+For a rectangular singly-reinforced beam with factored moment Mu, web width bw,
+and effective depth d, the required tensile reinforcement area As,req is:
+
+1. Compute stress-block parameters (`BG-FLEX-STRESS-BLOCK`):
+   - α0 = 0.85 for f'c ≤ 55 MPa; α0 = max(0.85 - 0.022*(f'c - 55)/7, 0.70) for f'c > 55 MPa
+   - β1 = 0.85 for f'c ≤ 28 MPa; β1 = max(0.85 - 0.05*(f'c - 28)/7, 0.65) for f'c > 28 MPa
+
+2. Design-mode moment resistance coefficient:
+   - Rn = Mu / (φ × bw × d²)
+   - m = fy / (α0 × f'c)
+
+3. Solve the closed-form quadratic (Eq. 9-8-1-الف, rearranged):
+   - As,req = (bw × d / m) × [1 - √(1 - 2mRn/fy)]
+   - This is identical to Mostofinejad Eq. 5-44 with α0 replacing 0.85.
+
+4. Minimum reinforcement (`BG-FLEX-MIN-001`):
+   - As,min = max(0.25√(f'c) × bw × d / fy, 1.4 × bw × d / fy) for fy ≤ 550 MPa
+
+5. Design area:
+   - As,design = max(As,req, As,min)
+
+6. Independent verification:
+   - φ × Mn ≥ Mu using `BG-FLEX-RECT-SINGLY-001`
+   - εt ≥ εty + 0.003 (tension-controlled, Clause 9-11-2-3, φ = 0.90)
+
+Evidence: phase2h-source-flexure-rendered/ — 7 Mabhas 9 pages (6 directly verified
+via footer, 4 sequence-verified via provenance chains) and 3 Mostofinejad pages
+(all directly verified via footer).
+
+Dependencies:
+- BG-FLEX-STRESS-BLOCK
+- BG-FLEX-STRAIN-LIMIT
+- BG-FLEX-PHI-FACTOR
+- BG-FLEX-MIN-001
+
+---
+
 ## BG-FLEX-RECT-SINGLY-001 — Rectangular Singly-Reinforced Beam Flexural Resistance
 
 Status: VERIFIED

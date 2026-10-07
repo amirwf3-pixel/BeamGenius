@@ -17,7 +17,8 @@ Explicitly Blocked Unverified Flexural Paths:
 from __future__ import annotations
 
 import math
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
+
 
 from beamgenius.domain.enums import (
     DiagnosticSeverity,
@@ -50,6 +51,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_FLEX_MIN_001,
     RULE_BG_FLEX_PHI_FACTOR,
     RULE_BG_FLEX_RECT_DOUBLY_001,
+    RULE_BG_FLEX_RECT_REQ_AS_001,
     RULE_BG_FLEX_RECT_SINGLY_001,
     RULE_BG_FLEX_STRAIN_LIMIT,
     RULE_BG_FLEX_STRESS_BLOCK,
@@ -430,7 +432,7 @@ def evaluate_minimum_flexural_reinforcement(
     term_2_mm2 = BG_FLEX_MIN_001_CONST_STRESS_MPA * geometry.bw_mm * d_mm / rebar.fy_mpa
     as_min_mm2 = max(term_1_mm2, term_2_mm2)
 
-    intermediates: Dict[str, float] = {
+    intermediates: Dict[str, Any] = {
         "d_effective_mm": d_mm,
         "sqrt_fc_mpa": sqrt_fc,
         "as_min_term_1_mm2": term_1_mm2,
@@ -580,7 +582,7 @@ def evaluate_mabhas9_stress_block_parameters(
         )
 
     alpha_0, beta_1 = _compute_alpha0_beta1(concrete.fc_prime_mpa)
-    intermediates: Dict[str, float] = {
+    intermediates: Dict[str, Any] = {
         "alpha_0": alpha_0,
         "beta_1": beta_1,
     }
@@ -677,7 +679,7 @@ def evaluate_mabhas9_phi_factor(
     )
     raw_inputs["strain_regime"] = regime
 
-    intermediates: Dict[str, float] = {
+    intermediates: Dict[str, Any] = {
         "epsilon_t": epsilon_t,
         "epsilon_ty": epsilon_ty,
         "epsilon_t_tension_controlled_limit": epsilon_t_tc,
@@ -794,7 +796,7 @@ def evaluate_mabhas9_strain_and_ductility_limit(
     )
     c_max_tc_mm = c_over_dt_max_tc * dt_mm
 
-    intermediates: Dict[str, float] = {
+    intermediates: Dict[str, Any] = {
         "epsilon_cu": BG_FLEX_EPSILON_CU,
         "epsilon_ty": epsilon_ty,
         "epsilon_t_min_beam": epsilon_t_min_beam,
@@ -1051,7 +1053,7 @@ def evaluate_mabhas9_effective_flange_width(
         hf_min_mm = BG_FLEX_ISOLATED_TBEAM_MIN_HF_BW_RATIO * bw_mm
         bf_limit_mm = BG_FLEX_ISOLATED_TBEAM_MAX_BF_BW_RATIO * bw_mm
         raw_inputs["governing_criterion"] = "ISOLATED_T_BEAM_CLAUSE_9_6_3_3_2"
-        intermediates: Dict[str, float] = {
+        intermediates: Dict[str, Any] = {
             "bw_mm": bw_mm,
             "hf_mm": hf_mm,
             "hf_min_isolated_mm": hf_min_mm,
@@ -1577,7 +1579,7 @@ def evaluate_mabhas9_flexural_capacity(
     mn_nmm = tension_force_n * lever_arm_mm
     phi_mn_nmm = phi * mn_nmm
 
-    intermediates: Dict[str, float] = {
+    intermediates: Dict[str, Any] = {
         "d_effective_mm": d_mm,
         "dt_extreme_tension_mm": dt_mm,
         "alpha_0": alpha_0,
@@ -1777,4 +1779,383 @@ def run_mabhas9_flexural_workflow(
         trace_steps=steps,
         diagnostics=diagnostics,
         outcomes_by_rule=outcomes_by_rule,
+    )
+
+
+# ============================================================================
+# 8. REQUIRED TENSILE REINFORCEMENT AREA — BG-FLEX-RECT-REQ-AS-001
+# ============================================================================
+
+
+def solve_as_required_quadratic(
+    bw_mm: float,
+    d_mm: float,
+    fc_prime_mpa: float,
+    fy_mpa: float,
+    mu_nmm: float,
+    alpha_0: float,
+    phi: float,
+) -> float:
+    """Closed-form inverse solution for required tensile reinforcement area As,req.
+
+    Derivation from Mabhas 9 equilibrium (Eq. 9-8-1-الف):
+        Mu <= phi * Mn,  with  Mn = As * fy * (d - a / 2),  a = As * fy / (alpha_0 * f'c * bw)
+
+    Substituting a into Mn and rearranging gives the quadratic in As:
+        (fy^2 / (2 * alpha_0 * f'c * bw)) * As^2 - (fy * d) * As + Mu / phi = 0
+
+    Normalised form (identical to Mostofinejad Eq. 5-44 with α₀ replacing 0.85):
+        Rn = Mu / (phi * bw * d^2)
+        m  = fy / (alpha_0 * f'c)
+        As = bw * d / m * [1 - sqrt(1 - 2 * m * Rn / fy)]
+
+    Returns the physically meaningful smaller root (tension-controlled design).
+    Caller must ensure the discriminant is non-negative and that all parameters
+    are valid; this function never validates inputs — it is a pure mathematical solver.
+    """
+    m = fy_mpa / (alpha_0 * fc_prime_mpa)
+    rn = mu_nmm / (phi * bw_mm * d_mm * d_mm)
+    discriminant = 1.0 - 2.0 * m * rn / fy_mpa
+
+    # Numerically stable computation of the smaller root to avoid cancellation:
+    # As = (bw*d/m) * [1 - sqrt(D)]
+    # is algebraically equivalent to (for D > 0):
+    # As = (bw*d/m) * [2*rn/(fy*(1 + sqrt(D)))]   (avoiding subtraction of close numbers)
+    if discriminant >= 0.0:
+        sqrt_d = math.sqrt(discriminant)
+        as_req = (bw_mm * d_mm / m) * (1.0 - sqrt_d)
+        # Numerical guard: if 1 - sqrt(D) is extremely small relative to 1,
+        # use the alternative form to reduce cancellation error.
+        if 1.0 - sqrt_d < 1e-14 and 1.0 + sqrt_d > 0.0:
+            as_req = (bw_mm * d_mm / m) * (2.0 * rn / (fy_mpa * (1.0 + sqrt_d)))
+        return as_req
+
+    # Should never reach here if caller validated the discriminant;
+    # returning negative signals an invalid discriminant.
+    return float("nan")
+
+
+def evaluate_mabhas9_as_required(
+    geometry: BeamGeometry,
+    concrete: ConcreteMaterial,
+    rebar: RebarMaterial,
+    *,
+    mu_nmm: Optional[float] = None,
+    jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
+) -> CalculationTraceStep:
+    """Evaluate required tensile reinforcement area As,req for a rectangular singly-reinforced beam.
+
+    Rule ID: ``BG-FLEX-RECT-REQ-AS-001``
+
+    Source: Mabhas 9 (1399), PDF pp. 127–129, 133–134, 213, 220; Printed pp. 107–109,
+    113–114, 193, 200; Clauses 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2,
+    9-11-2-3, 9-11-5-1.
+
+    Algorithm:
+    1. Validate inputs (Mabhas 9 bounds on fc', fy, Mu, bw, d).
+    2. Compute Mabhas 9 stress-block parameters alpha_0, beta_1 via
+       ``_compute_alpha0_beta1`` (existing verified helper).
+    3. Solve the closed-form quadratic for As,req (inverse design from Mu).
+    4. Compute As,min via ``evaluate_minimum_flexural_reinforcement`` (existing verified).
+    5. As,design = max(As,req, As,min).
+    6. Independently verify tension-controlled condition (epsilon_t >= epsilon_ty + 0.003)
+       using the existing ``evaluate_mabhas9_strain_and_ductility_limit``.
+    7. Independently verify capacity (phi*Mn >= Mu) using the existing
+       ``evaluate_mabhas9_flexural_capacity`` with As,design.
+
+    Architecture decisions:
+    - phi is NOT hard-coded to 0.90 in the solver. The quadratic is solved under the
+      assumption of tension-controlled behaviour (phi = 0.90). After obtaining As,req,
+      the independent strain/ductility check (step 6) validates that the resulting
+      section actually satisfies epsilon_t >= epsilon_ty + 0.003.
+    - If the demand Mu is so large that even As,max (tension-controlled) would be
+      required, the rule returns FAIL with MAX_REINFORCEMENT_EXCEEDS_TENSION_CONTROLLED.
+    - As,req is never overwritten by As,min — both are reported separately.
+    """
+    rule_id = RULE_BG_FLEX_RECT_REQ_AS_001.rule_id
+    raw_inputs: Dict[str, ScalarInputValue] = {
+        "bw_mm": geometry.bw_mm,
+        "h_mm": geometry.h_mm,
+        "d_effective_mm": geometry.d_effective_mm,
+        "section_type": geometry.section_type.value,
+        "flange_condition": geometry.flange_condition.value,
+        "fc_prime_mpa": concrete.fc_prime_mpa,
+        "fy_mpa": rebar.fy_mpa,
+        "es_mpa": rebar.es_mpa,
+        "mu_nmm": mu_nmm,
+    }
+
+    # 1. Jurisdiction gate
+    if jurisdiction_mode != JurisdictionMode.MABHAS_9_COMPLIANCE:
+        jur_diag = EngineeringDiagnostic(
+            code="JURISDICTION_MISMATCH_BLOCKED",
+            severity=DiagnosticSeverity.BLOCK,
+            message=(
+                f"Rule '{rule_id}' belongs to jurisdiction "
+                f"'{JurisdictionMode.MABHAS_9_COMPLIANCE.value}' and cannot execute "
+                f"in '{jurisdiction_mode.value}'."
+            ),
+            rule_id=rule_id,
+        )
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values={},
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.JURISDICTION_BLOCKED,
+            diagnostics=(jur_diag,),
+            message=jur_diag.message,
+        )
+
+    # 2. Deterministic input validation
+    diagnostics: List[EngineeringDiagnostic] = []
+    diagnostics.extend(
+        validate_beam_geometry(geometry, require_effective_depth=False, rule_id=rule_id)
+    )
+    diagnostics.extend(validate_concrete_material(concrete, rule_id=rule_id))
+    if not any(d.field_name == "fc_prime_mpa" for d in diagnostics):
+        diagnostics.extend(_validate_mabhas9_fc_bounds(concrete, rule_id=rule_id))
+    diagnostics.extend(
+        validate_rebar_material(
+            rebar,
+            enforce_mabhas9_flex_min_fy_limit=True,
+            rule_id=rule_id,
+        )
+    )
+
+    if mu_nmm is None or (not math.isfinite(mu_nmm) or mu_nmm <= 0.0):
+        diagnostics.append(
+            EngineeringDiagnostic(
+                code="INVALID_FACTORED_MOMENT_MU",
+                severity=DiagnosticSeverity.ERROR,
+                message=(
+                    "Factored moment mu_nmm must be finite and > 0 N*mm for required-"
+                    "reinforcement design."
+                ),
+                rule_id=rule_id,
+                field_name="mu_nmm",
+            )
+        )
+
+    if diagnostics:
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values={},
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.INVALID_INPUT,
+            diagnostics=diagnostics,
+            message=diagnostics[0].message,
+        )
+
+    # 3. Resolve effective depth d
+    d_res = resolve_effective_depth(geometry, rule_id=rule_id)
+    if not d_res.is_valid or d_res.d_mm is None:
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values={},
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.INVALID_INPUT,
+            diagnostics=d_res.diagnostics,
+            message=(
+                d_res.diagnostics[0].message
+                if d_res.diagnostics
+                else "Failed to resolve effective depth d."
+            ),
+        )
+
+    d_mm = d_res.d_mm
+    raw_inputs["d_effective_mm"] = d_mm
+    raw_inputs["d_resolution_source"] = d_res.source
+
+    # 4. Compute Mabhas 9 stress-block parameters via existing verified helper
+    alpha_0, beta_1 = _compute_alpha0_beta1(concrete.fc_prime_mpa)
+    epsilon_ty = rebar.fy_mpa / rebar.es_mpa
+    epsilon_t_tc = epsilon_ty + BG_FLEX_TENSION_CONTROLLED_DELTA_STRAIN
+
+    raw_inputs["alpha_0"] = alpha_0
+    raw_inputs["beta_1"] = beta_1
+    raw_inputs["strain_regime_assumed"] = "TENSION_CONTROLLED"
+
+    intermediates: Dict[str, Any] = {
+        "bw_mm": geometry.bw_mm,
+        "d_effective_mm": d_mm,
+        "alpha_0": alpha_0,
+        "beta_1": beta_1,
+        "epsilon_ty": epsilon_ty,
+        "epsilon_t_tension_controlled_limit": epsilon_t_tc,
+        "phi_design_target": BG_FLEX_PHI_TENSION_CONTROLLED,
+    }
+
+    # 5. Solve the closed-form quadratic for As,req
+    # phi is fixed at 0.90 for the design assumption (tension-controlled).
+    # This is the design-mode phi; it is validated independently in step 7.
+    assert mu_nmm is not None
+    mu_nmm_val: float = mu_nmm
+    as_req_mm2 = solve_as_required_quadratic(
+        bw_mm=geometry.bw_mm,
+        d_mm=d_mm,
+        fc_prime_mpa=concrete.fc_prime_mpa,
+        fy_mpa=rebar.fy_mpa,
+        mu_nmm=mu_nmm_val,
+        alpha_0=alpha_0,
+        phi=BG_FLEX_PHI_TENSION_CONTROLLED,
+    )
+
+    if not math.isfinite(as_req_mm2) or as_req_mm2 <= 0.0:
+        diag = EngineeringDiagnostic(
+            code="INVALID_DISCRIMINANT_AS_REQUIRED",
+            severity=DiagnosticSeverity.ERROR,
+            message=(
+                f"Closed-form quadratic for As,req produced a non-positive result "
+                f"({as_req_mm2} mm^2). This indicates Mu ({mu_nmm_val:.2f} N*mm) exceeds "
+                f"the maximum tension-controlled capacity of the given section."
+            ),
+            rule_id=rule_id,
+            field_name="mu_nmm",
+        )
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values=intermediates,
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.INVALID_INPUT,
+            diagnostics=(diag,),
+            message=diag.message,
+        )
+
+    intermediates["as_required_mm2"] = as_req_mm2
+
+    # 6. Compute As,min using existing verified helper
+    min_step = evaluate_minimum_flexural_reinforcement(
+        geometry,
+        concrete,
+        rebar,
+        as_required_by_analysis_mm2=as_req_mm2,
+        require_provided_rebar=False,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    as_min_mm2 = min_step.final_result if min_step.final_result is not None else float('nan')
+    intermediates["as_min_mm2"] = as_min_mm2
+    if math.isfinite(as_min_mm2) and as_req_mm2 < as_min_mm2:
+        as_design_mm2 = as_min_mm2
+        intermediates["as_governing"] = "As,min"
+    else:
+        as_design_mm2 = as_req_mm2
+        intermediates["as_governing"] = "As,req"
+
+    # 7. Independent capacity and strain verification using existing helpers
+    # Create a synthetic geometry with As,design as provided to run the
+    # capacity evaluator. We use as_provided_mm2 parameter directly.
+    cap_step = evaluate_mabhas9_flexural_capacity(
+        geometry,
+        concrete,
+        rebar,
+        as_provided_mm2=as_design_mm2,
+        mu_nmm=mu_nmm_val,
+        require_design_inputs=False,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+
+    # Extract phi and strain from capacity step for reporting
+    cap_intermediates = cap_step.intermediate_values
+    computed_phi = cap_intermediates.get("phi", BG_FLEX_PHI_TENSION_CONTROLLED)
+    computed_epsilon_t = cap_intermediates.get("epsilon_t", None)
+    phi_mn = cap_intermediates.get("phi_mn_nmm", None)
+    as_max_tc = cap_intermediates.get("as_max_tc_mm2", None)
+
+    intermediates["phi_verified"] = computed_phi
+    intermediates["epsilon_t_verified"] = computed_epsilon_t if computed_epsilon_t is not None else 0.0
+    if phi_mn is not None:
+        intermediates["phi_mn_nmm"] = phi_mn
+    if as_max_tc is not None:
+        intermediates["as_max_tc_mm2"] = as_max_tc
+
+    eval_diagnostics: List[EngineeringDiagnostic] = []
+
+    # Check: tension-controlled ductility (Clause 9-11-2-3)
+    if computed_epsilon_t is not None and computed_epsilon_t < epsilon_t_tc - _STRAIN_TOLERANCE:
+        eval_diagnostics.append(
+            EngineeringDiagnostic(
+                code="SECTION_NOT_TENSION_CONTROLLED_PER_9_11_2_3",
+                severity=DiagnosticSeverity.ERROR,
+                message=(
+                    f"FAIL: Section with As,design = {as_design_mm2:.4f} mm^2 is not "
+                    f"tension-controlled. epsilon_t = {computed_epsilon_t:.6f} < "
+                    f"epsilon_ty + 0.003 = {epsilon_t_tc:.6f} per Clause 9-11-2-3. "
+                    f"The required moment Mu cannot be satisfied by a singly-reinforced "
+                    f"tension-controlled section with the given dimensions."
+                ),
+                rule_id=rule_id,
+                field_name="mu_nmm",
+            )
+        )
+
+    # Check: phi*Mn >= Mu
+    if phi_mn is not None:
+        tolerance_nmm = max(1e-6, abs(phi_mn) * _MOMENT_REL_TOLERANCE)
+        if phi_mn + tolerance_nmm < mu_nmm_val:
+            eval_diagnostics.append(
+                EngineeringDiagnostic(
+                    code="INSUFFICIENT_FLEXURAL_CAPACITY",
+                    severity=DiagnosticSeverity.ERROR,
+                    message=(
+                        f"FAIL: Design flexural resistance phi*Mn ({phi_mn:.2f} N*mm) "
+                        f"< factored moment demand Mu ({mu_nmm_val:.2f} N*mm)."
+                    ),
+                    rule_id=rule_id,
+                    field_name="mu_nmm",
+                )
+            )
+
+    # Check: As,design exceeds As,max (tension-controlled limit)
+    if as_max_tc is not None and as_design_mm2 > as_max_tc + 1e-6:
+        eval_diagnostics.append(
+            EngineeringDiagnostic(
+                code="MAX_REINFORCEMENT_DUCTILITY_LIMIT_EXCEEDED",
+                severity=DiagnosticSeverity.ERROR,
+                message=(
+                    f"FAIL: Required reinforcement As,design ({as_design_mm2:.4f} mm^2) "
+                    f"exceeds maximum tension-controlled reinforcement As,max,tc "
+                    f"({as_max_tc:.4f} mm^2) per Clause 9-11-2-3."
+                ),
+                rule_id=rule_id,
+                field_name="as_provided_mm2",
+            )
+        )
+
+    if eval_diagnostics:
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values=intermediates,
+            final_result=as_design_mm2,
+            unit="mm^2",
+            outcome=EvaluationOutcome.FAIL,
+            diagnostics=tuple(eval_diagnostics),
+            message=eval_diagnostics[0].message,
+        )
+
+    # All checks passed
+    msg = (
+        f"PASS: Required tensile reinforcement As,req = {as_req_mm2:.4f} mm^2, "
+        f"As,min = {as_min_mm2:.4f} mm^2, As,design = {as_design_mm2:.4f} mm^2 "
+        f"(governed by {intermediates['as_governing']}). "
+        f"Independent verification: phi*Mn = {phi_mn:.2f} N*mm >= Mu = {mu_nmm_val:.2f} N*mm, "
+        f"epsilon_t = {computed_epsilon_t:.6f} >= {epsilon_t_tc:.6f} (tension-controlled)."
+    )
+    return CalculationTraceStep.from_rule(
+        RULE_BG_FLEX_RECT_REQ_AS_001,
+        normalized_inputs=raw_inputs,
+        intermediate_values=intermediates,
+        final_result=as_design_mm2,
+        unit="mm^2",
+        outcome=EvaluationOutcome.PASS,
+        diagnostics=(),
+        message=msg,
     )

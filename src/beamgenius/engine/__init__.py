@@ -90,8 +90,9 @@ from beamgenius.engine.flexure_mabhas9 import (
     BG_FLEX_TBEAM_OVERHANG_HF_MULT,
     BG_FLEX_TBEAM_OVERHANG_LN_DIV,
     BG_FLEX_TBEAM_OVERHANG_SW_DIV,
-    BG_FLEX_TENSION_CONTROLLED_DELTA_STRAIN,
-    MABHAS9_FC_PRIME_MAX_MPA,
+    solve_as_required_quadratic,
+    evaluate_mabhas9_as_required,
+
     MABHAS9_FC_PRIME_MIN_MPA,
     evaluate_mabhas9_effective_flange_width,
     evaluate_mabhas9_flexural_capacity,

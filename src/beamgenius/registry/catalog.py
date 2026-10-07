@@ -152,6 +152,39 @@ RULE_BG_FLEX_RECT_SINGLY_001 = RuleReference(
     ),
 )
 
+# --------------------------------------------------------------------------
+# 5. NEW EXECUTABLE MABHAS 9 RULE: REQUIRED TENSILE REINFORCEMENT AREA
+# --------------------------------------------------------------------------
+
+RULE_BG_FLEX_RECT_REQ_AS_001 = RuleReference(
+    rule_id="BG-FLEX-RECT-REQ-AS-001",
+    title="Mabhas 9 Required Tensile Reinforcement Area for Rectangular Singly‑Reinforced Beam",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=127,  # representative source page (see evidence package)
+    printed_page=107,
+    clause_or_equation=(
+        "Clauses 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2, 9-11-2-3"
+    ),
+    symbolic_formula="As_req = bw*d/m * [1 - sqrt(1 - 2*m*Rn/fy)]; where m = fy/(alpha_0*fc'), Rn = Mu/(phi*bw*d^2), phi=0.90 (tension‑controlled)",
+    description=(
+        "Closed‑form inverse solution for the required tensile reinforcement area As,req "
+        "based on a factored moment demand Mu. The design assumes a tension‑controlled "
+        "section (phi=0.90) but independently verifies strain compatibility and capacity."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(
+        "BG-FLEX-STRESS-BLOCK",
+        "BG-FLEX-STRAIN-LIMIT",
+        "BG-FLEX-PHI-FACTOR",
+        "BG-FLEX-MIN-001",
+    ),
+)
+
+
 RULE_BG_FLEX_TBEAM_B_EFF_001 = RuleReference(
     rule_id="BG-FLEX-TBEAM-B-EFF-001",
     title="Mabhas 9 Non-Prestressed T-Beam and L-Beam Effective Compression Flange Width",
@@ -932,6 +965,39 @@ RULE_BG_FLEX_RECT_DOUBLY_001 = RuleReference(
         "BG-FLEX-PHI-FACTOR",
     ),
 )
+
+# --------------------------------------------------------------------------
+# 5. NEW EXECUTABLE MABHAS 9 RULE: REQUIRED TENSILE REINFORCEMENT AREA
+# --------------------------------------------------------------------------
+
+RULE_BG_FLEX_RECT_REQ_AS_001 = RuleReference(
+    rule_id="BG-FLEX-RECT-REQ-AS-001",
+    title="Mabhas 9 Required Tensile Reinforcement Area for Rectangular Singly‑Reinforced Beam",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=127,  # representative source page (see evidence package)
+    printed_page=107,
+    clause_or_equation=(
+        "Clauses 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2, 9-11-2-3"
+    ),
+    symbolic_formula="As_req = bw*d/m * [1 - sqrt(1 - 2*m*Rn/fy)]; where m = fy/(alpha_0*fc'), Rn = Mu/(phi*bw*d^2), phi=0.90 (tension‑controlled)",
+    description=(
+        "Closed‑form inverse solution for the required tensile reinforcement area As,req "
+        "based on a factored moment demand Mu. The design assumes a tension‑controlled "
+        "section (phi=0.90) but independently verifies strain compatibility and capacity."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(
+        "BG-FLEX-STRESS-BLOCK",
+        "BG-FLEX-STRAIN-LIMIT",
+        "BG-FLEX-PHI-FACTOR",
+        "BG-FLEX-MIN-001",
+    ),
+)
+
 
 RULE_BG_FLEX_TBEAM_CAP_001 = RuleReference(
     rule_id="BG-FLEX-TBEAM-CAP-001",
@@ -3558,6 +3624,7 @@ _ALL_RULES_TUPLE: Tuple[RuleReference, ...] = (
     RULE_BG_FLEX_PHI_FACTOR,
     RULE_BG_FLEX_RECT_SINGLY_001,
     RULE_BG_FLEX_TBEAM_B_EFF_001,
+    RULE_BG_FLEX_RECT_REQ_AS_001,
     RULE_BG_DETAIL_TRANS_DIA_001,
     RULE_BG_DETAIL_COMP_LAT_001,
     RULE_BG_DETAIL_LONG_SPACING_001,
