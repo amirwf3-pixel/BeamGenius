@@ -15,7 +15,13 @@ from dataclasses import dataclass
 import math
 from typing import Optional, Tuple
 
-from beamgenius.domain.enums import FlangeCondition, SectionType
+from beamgenius.domain.enums import (
+    BarCoatingClass,
+    ConcreteWeightClass,
+    FlangeCondition,
+    SectionType,
+    SteelGradeClass,
+)
 
 
 @dataclass(frozen=True)
@@ -146,11 +152,17 @@ class ConcreteMaterial:
             Mabhas 9 Clauses 9-3-2-2 & 9-3-2-3 and Tables 9-3-1 & 9-3-2
             (1.0 for normal-weight concrete; 0.75 <= lambda <= 1.0 for
             lightweight concrete).
+        concrete_weight_class: Optional categorical weight classification
+            companion to lambda_factor. Used by development-length evaluators
+            (Clause 9-21-3-1-6). When None the field carries no classification;
+            the lambda_factor float remains the canonical numeric input for the
+            shear module and for any caller that does not supply the enum.
     """
 
     fc_prime_mpa: float
     is_steel_fiber_normal_rc: bool = False
     lambda_factor: float = 1.0
+    concrete_weight_class: Optional[ConcreteWeightClass] = None
 
 
 @dataclass(frozen=True)
@@ -162,11 +174,19 @@ class RebarMaterial:
         fyt_mpa: Specified yield strength of transverse reinforcement fyt in MPa.
             If None, defaults to fy_mpa when accessed via effective_fyt_mpa.
         es_mpa: Modulus of elasticity Es in MPa (default 200,000 MPa).
+        steel_grade: Optional Mabhas 9 steel grade classification for psi_g
+            factor (Table 9-21-3). S500/S520 → 1.15; S340/S350/S400/S420 → 1.0.
+            When None the field carries no grade classification.
+        coating_class: Optional bar coating classification for psi_e factor
+            (Tables 9-21-3 / 9-21-5 / 9-21-6). When None the field carries no
+            coating classification.
     """
 
     fy_mpa: float
     fyt_mpa: Optional[float] = None
     es_mpa: float = 200_000.0
+    steel_grade: Optional[SteelGradeClass] = None
+    coating_class: Optional[BarCoatingClass] = None
 
     @property
     def effective_fyt_mpa(self) -> float:

@@ -1,7 +1,9 @@
 """Domain package for BeamGenius Phase 1 engineering core."""
 
 from beamgenius.domain.enums import (
+    BarCoatingClass,
     ConcreteCoverExposureClass,
+    ConcreteWeightClass,
     ConcreteCoverMemberClass,
     CoverReinforcementType,
     DiagnosticSeverity,
@@ -11,6 +13,7 @@ from beamgenius.domain.enums import (
     OverallComplianceStatus,
     RuleCategory,
     SectionType,
+    SteelGradeClass,
     VerificationStatus,
 )
 from beamgenius.domain.models import (
@@ -41,10 +44,12 @@ from beamgenius.domain.validation import (
 )
 
 __all__ = [
+    "BarCoatingClass",
     "BeamComplianceReport",
     "BeamGeometry",
     "CalculationTraceStep",
     "ConcreteCoverExposureClass",
+    "ConcreteWeightClass",
     "ConcreteCoverMemberClass",
     "ConcreteMaterial",
     "CoverReinforcementType",
@@ -62,6 +67,7 @@ __all__ = [
     "RuleReference",
     "ScalarInputValue",
     "SectionType",
+    "SteelGradeClass",
     "StirrupLayout",
     "VerificationStatus",
     "resolve_effective_depth",
