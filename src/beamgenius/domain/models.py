@@ -110,6 +110,14 @@ class BeamGeometry:
             per Mabhas 9 Table 9-6-1).
         is_isolated_t_beam: True if the section is an isolated T-beam governed by
             Mabhas 9 Clause 9-6-3-3-2.
+        top_bar_placement: Optional boolean describing the construction-sequence
+            placement condition of the top longitudinal reinforcement. True when
+            the top reinforcement is explicitly known to be in the top-bar
+            placement condition (Clause 9-21-3-2-1 psi_t = 1.3); False when it is
+            explicitly known NOT to be in that condition; None when the placement
+            condition is unknown/unverified. None is intentional and MUST NOT be
+            silently converted to False. This is a scalar per section; it does
+            not describe per-bar, per-group, or per-layer placement.
     """
 
     bw_mm: float
@@ -128,6 +136,7 @@ class BeamGeometry:
     clear_web_spacing_sw_mm: Optional[float] = None
     clear_span_ln_mm: Optional[float] = None
     is_isolated_t_beam: bool = False
+    top_bar_placement: Optional[bool] = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "tension_rebar_groups", tuple(self.tension_rebar_groups))
