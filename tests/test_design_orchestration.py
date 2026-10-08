@@ -30,6 +30,7 @@ from beamgenius.domain.models import (
     ConcreteMaterial,
     RebarGroup,
     RebarMaterial,
+    StirrupLayout,
 )
 from beamgenius.engine.design_orchestration import (
     run_design_orchestration,
@@ -258,3 +259,433 @@ class TestNoFabricatedZero:
         # And a proper diagnostic must exist
         assert len(result.diagnostics) >= 1
         assert any(d.code == "AS_DESIGN_FAILED" for d in result.diagnostics)
+
+
+# ============================================================================
+# Shear design integration tests (f2f5 task)
+# ============================================================================
+
+class TestShearDesignNotRequested:
+    """Test: shear design not requested when vu_n is absent."""
+
+    def test_no_vu_no_shear_checks(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """Without vu_n, shear checks do not execute and no shear result is claimed."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+        )
+        assert result.is_shear_design_requested is False
+        assert result.shear_steps == ()
+        assert result.shear_diagnostics == ()
+        assert result.shear_required_mm2_per_mm is None
+        assert result.shear_min_mm2_per_mm is None
+        assert result.shear_compliant is None
+
+
+class TestShearDesignRequested:
+    """Test: shear design is actually called from run_design_orchestration."""
+
+    def test_shear_design_called(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """With vu_n supplied, verified shear rules execute and demand is reported."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        assert result.is_shear_design_requested is True
+        assert len(result.shear_steps) >= 1
+        rule_ids = {s.rule_id for s in result.shear_steps}
+        assert "BG-SHEAR-VC-001" in rule_ids
+        assert "BG-SHEAR-PHI-001" in rule_ids
+        assert "BG-SHEAR-VS-001" in rule_ids
+        assert "BG-SHEAR-VS-MAX-001" in rule_ids
+        assert "BG-SHEAR-MIN-001" in rule_ids
+        # Required demand is reported (real value, not fabricated)
+        assert result.shear_required_mm2_per_mm is not None
+        assert result.shear_required_mm2_per_mm > 0.0
+
+
+class TestShearRequiredPropagation:
+    """Test: required shear reinforcement demand is correctly propagated."""
+
+    def test_required_demand_matches_verified_vs_rule(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """(Av/s)_req equals the verified BG-SHEAR-VS-001 demand value."""
+        # Independently compute the expected value via the verified rule.
+        from beamgenius.engine.shear_mabhas9 import (
+            evaluate_mabhas9_concrete_shear_resistance_vc,
+            evaluate_mabhas9_transverse_shear_resistance_vs,
+        )
+        vc_step = evaluate_mabhas9_concrete_shear_resistance_vc(
+            geometry, concrete,
+            has_minimum_shear_reinforcement=True,
+            jurisdiction_mode=JurisdictionMode.MABHAS_9_COMPLIANCE,
+        )
+        assert vc_step.outcome == EvaluationOutcome.COMPUTED
+        vc_n = vc_step.final_result
+        assert vc_n is not None
+        vs_step = evaluate_mabhas9_transverse_shear_resistance_vs(
+            geometry, concrete, rebar,
+            stirrups=None,
+            vu_n=100e3,
+            vc_n=vc_n,
+            phi_shear=0.75,
+            jurisdiction_mode=JurisdictionMode.MABHAS_9_COMPLIANCE,
+        )
+        assert vs_step.outcome in (EvaluationOutcome.COMPUTED, EvaluationOutcome.PASS, EvaluationOutcome.FAIL)
+        expected_req = vs_step.intermediate_values["av_over_s_required_mm2_per_mm"]
+
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        assert result.shear_required_mm2_per_mm is not None
+        assert abs(result.shear_required_mm2_per_mm - expected_req) < 1e-9
+
+
+class TestShearMinimumRespected:
+    """Test: minimum shear reinforcement is respected and reported."""
+
+    def test_minimum_shear_reported(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """(Av/s)_min is reported when shear design is requested."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        assert result.shear_min_mm2_per_mm is not None
+        # Expected: max(0.062*sqrt(25)*300/400, 0.35*300/400)
+        import math
+        expected = max(
+            0.062 * math.sqrt(25.0) * 300.0 / 400.0,
+            0.35 * 300.0 / 400.0,
+        )
+        assert abs(result.shear_min_mm2_per_mm - expected) < 1e-9
+
+    def test_inadequate_minimum_shear_fails(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """A provided arrangement below (Av/s)_min must not be compliant."""
+        # 2 legs Ø8 @ 300 -> Av/s = 2*50.27/300 = 0.335 > 0.2625 min -> pass
+        # 2 legs Ø8 @ 400 -> Av/s = 2*50.27/400 = 0.251 < 0.2625 min -> fail
+        stirrups = StirrupLayout(bar_diameter_mm=8.0, num_legs=2, longitudinal_spacing_s_mm=400.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        codes = [d.code for d in result.shear_diagnostics]
+        assert any("INSUFFICIENT_MINIMUM_SHEAR_REINFORCEMENT" in c for c in codes)
+
+
+class TestShearSpacingRespected:
+    """Test: maximum stirrup spacing is respected."""
+
+    def test_s_max_reported(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """s_max is reported when provided stirrups are evaluated."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_s_max_mm is not None
+        # Condition 1 (Vs <= 0.33*sqrt(fc)*bw*d): s_max = min(d/2, 600)
+        assert result.shear_s_max_mm == 220.0
+
+    def test_excessive_stirrup_spacing_fails(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """A provided stirrup spacing above s_max must not be compliant."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=400.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        codes = [d.code for d in result.shear_diagnostics]
+        assert any("LONGITUDINAL_STIRRUP_SPACING_EXCEEDED" in c for c in codes)
+
+
+class TestShearCapacityFailure:
+    """Test: shear capacity / web-crushing failure cannot produce overall PASS."""
+
+    def test_web_crushing_failure_blocks_compliance(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """A Vu above the section-dimension limit must yield shear_compliant=False."""
+        # Vu = 600 kN far exceeds Vu,max = 0.75*(Vc + 0.66*sqrt(fc)*bw*d)
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=100.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=600e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        codes = [d.code for d in result.shear_diagnostics]
+        assert any("VU_EXCEEDS_SECTION_DIMENSION_LIMIT" in c for c in codes)
+        assert any("VS_EXCEEDS_WEB_CRUSHING_LIMIT" in c for c in codes)
+
+
+class TestFlexureShearOverallCompliance:
+    """Test: flexure PASS + shear FAIL -> overall FAIL; flexure FAIL + shear PASS -> FAIL."""
+
+    def test_adequate_both(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """When flexure and shear both pass, both sub-compliances are True."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert len(result.compliant_candidates) > 0
+        assert result.shear_compliant is True
+
+    def test_shear_fail_but_flexure_pass(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """Flexure can pass while shear fails -> shear_compliant must be False."""
+        # Bad stirrup spacing -> shear FAIL; flexure unaffected
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=400.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        # Flexure candidates still exist and pass
+        assert len(result.compliant_candidates) > 0
+        assert result.shear_compliant is False
+
+    def test_flexure_fail_but_shear_pass(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """An extreme moment fails flexure even though shear is fine."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=1e9,  # huge moment -> flexure section inadequate
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert len(result.compliant_candidates) == 0
+
+
+class TestStirrupSelectionGap:
+    """Test: missing/unavailable stirrup-selection information cannot fabricate a stirrup."""
+
+    def test_no_stirrups_no_fabrication(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """Without provided stirrups, no arrangement is claimed and shear_compliant stays None."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        assert result.provided_stirrups is None
+        assert result.shear_compliant is None
+        assert result.shear_required_mm2_per_mm is not None  # demand reported
+        assert result.shear_min_mm2_per_mm is not None  # min reported
+        # No fabricated stirrup in the output
+        assert not any("stirrup" in d.code.lower() for d in result.shear_diagnostics)
+
+    def test_provided_stirrups_reported(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """When stirrups are provided, they are reported and evaluated."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.provided_stirrups == stirrups
+        assert result.shear_compliant is not None
+
+
+class TestShearRegressionA_InvalidStirrup:
+    """Regression A: invalid provided stirrups (num_legs=0) must not produce shear_compliant=True."""
+
+    def test_num_legs_zero_not_compliant(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """num_legs=0 is an invalid stirrup layout; shear_compliant must be False."""
+        # StirrupLayout with num_legs=0 should trigger validation failure in VS evaluator
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=0, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        # Should have diagnostic about invalid stirrup
+        assert len(result.shear_diagnostics) > 0
+
+
+class TestShearRegressionB_NegativeSpacing:
+    """Regression B: negative longitudinal spacing must not produce shear_compliant=True."""
+
+    def test_negative_spacing_not_compliant(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """longitudinal_spacing_s_mm=-200 is invalid; shear_compliant must be False."""
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=-200.0)
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        assert len(result.shear_diagnostics) > 0
+
+
+class TestShearRegressionC_BlockJoist:
+    """Regression C: blocked minimum-shear rule for one-way joist must yield shear_compliant=False."""
+
+    def test_one_way_joist_blocked_min_shear(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """One-way joist triggers UNVERIFIED_RULE_BLOCKED on MIN rule; shear_compliant must be False."""
+        # Create a one-way joist geometry
+        joist_geometry = BeamGeometry(
+            bw_mm=150.0, h_mm=400.0, d_effective_mm=340.0,
+            section_type=SectionType.RECTANGULAR,
+            clear_cover_mm=25.0, stirrup_diameter_mm=8.0,
+            is_one_way_joist=True,
+        )
+        stirrups = StirrupLayout(bar_diameter_mm=8.0, num_legs=2, longitudinal_spacing_s_mm=150.0)
+        result = run_design_orchestration(
+            joist_geometry, concrete, rebar,
+            mu_nmm=50e6,
+            aggregate_size_mm=16.0,
+            vu_n=50e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        # The blocked MIN rule should appear in diagnostics
+        codes = [d.code for d in result.shear_diagnostics]
+        assert any("UNVERIFIED" in c or "BLOCKED" in c or "JOIST" in c for c in codes)
+
+
+class TestShearRegressionD_OutcomeLevel:
+    """Regression D: outcome-level compliance — non-PASS/EXEMPT step cannot yield True."""
+
+    def test_invalid_input_step_prevents_true(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """When VS provided returns INVALID_INPUT (e.g., fyt > 420), shear_compliant must be False."""
+        # Use rebar with fyt > 420 MPa to trigger INVALID_INPUT in VS evaluator
+        high_fyt_rebar = RebarMaterial(fy_mpa=500.0, fyt_mpa=500.0, es_mpa=200000.0)
+        stirrups = StirrupLayout(bar_diameter_mm=10.0, num_legs=2, longitudinal_spacing_s_mm=200.0)
+        result = run_design_orchestration(
+            geometry, concrete, high_fyt_rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            stirrups=stirrups,
+        )
+        assert result.shear_compliant is False
+        # Should have diagnostic about fyt exceeding limit
+        codes = [d.code for d in result.shear_diagnostics]
+        assert any("FYT" in c or "EXCEEDS" in c for c in codes)
+
+
+class TestShearRegressionE_SkippedVerification:
+    """Regression E: skipped provided verification (missing prerequisites) → not PASS."""
+
+    def test_missing_vc_blocks_compliance(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """When Vc cannot be computed (e.g., blocked condition), provided verification is skipped;
+        shear_compliant must be False, not silently True."""
+        # Create a one-way joist where Vc is blocked
+        joist_geometry = BeamGeometry(
+            bw_mm=150.0, h_mm=400.0, d_effective_mm=340.0,
+            section_type=SectionType.RECTANGULAR,
+            clear_cover_mm=25.0, stirrup_diameter_mm=8.0,
+            is_one_way_joist=True,
+        )
+        stirrups = StirrupLayout(bar_diameter_mm=8.0, num_legs=2, longitudinal_spacing_s_mm=150.0)
+        result = run_design_orchestration(
+            joist_geometry, concrete, rebar,
+            mu_nmm=50e6,
+            aggregate_size_mm=16.0,
+            vu_n=50e3,
+            stirrups=stirrups,
+        )
+        # Vc is blocked for one-way joist; this should make shear_compliant=False
+        assert result.shear_compliant is False
+        # Diagnostics should indicate the block
+        assert len(result.shear_diagnostics) > 0
+
+
+class TestShearRegressionF_DemandOnlySMax:
+    """Regression F: demand-only s_max behavior when no provided stirrups."""
+
+    def test_demand_only_s_max_computed(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """Without provided stirrups, s_max should still be computed from demand Vs."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+            # No stirrups provided
+        )
+        # s_max should be computed from demand (BG-SHEAR-SPACING-001 with vs_req_n)
+        assert result.shear_s_max_mm is not None
+        # And shear_compliant should be None (no stirrups to verify)
+        assert result.shear_compliant is None
+
+    def test_demand_only_s_max_matches_expected_value(
+        self, geometry: BeamGeometry, concrete: ConcreteMaterial, rebar: RebarMaterial
+    ) -> None:
+        """Demand-only s_max should match the value from BG-SHEAR-SPACING-001 directly."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        # For our test params, Condition 1 applies (Vs <= 0.33*sqrt(fc)*bw*d)
+        # s_max = min(d/2, 600) = min(220, 600) = 220 mm
+        assert result.shear_s_max_mm == 220.0

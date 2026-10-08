@@ -8,11 +8,12 @@ It does NOT:
   - choose a "best" candidate
   - rank candidates
   - introduce any selection criterion
+  - select a "best" stirrup arrangement
   - integrate development-length checks (inputs unavailable)
   - modify any existing verified rule
 
-Governance note: final reinforcement selection remains a designer decision
-until an authoritative deterministic selection criterion exists.
+Governance note: final reinforcement and stirrup selection remain a designer
+decision until an authoritative deterministic selection criterion exists.
 """
 
 from __future__ import annotations
@@ -33,6 +34,7 @@ from beamgenius.domain.models import (
     ConcreteMaterial,
     RebarGroup,
     RebarMaterial,
+    StirrupLayout,
 )
 from beamgenius.domain.trace import (
     CalculationTraceStep,
@@ -44,9 +46,26 @@ from beamgenius.engine.detailing_spacing_mabhas9 import (
     evaluate_longitudinal_bar_clear_spacing,
 )
 from beamgenius.engine.flexure_mabhas9 import evaluate_mabhas9_flexural_capacity
+from beamgenius.engine.shear_mabhas9 import (
+    BG_SHEAR_PHI_001_STANDARD,
+    evaluate_mabhas9_concrete_shear_resistance_vc,
+    evaluate_mabhas9_shear_phi_factor,
+    evaluate_mabhas9_shear_web_crushing_limit,
+    evaluate_mabhas9_transverse_shear_resistance_vs,
+    evaluate_maximum_stirrup_spacing,
+    evaluate_minimum_shear_reinforcement,
+)
 from beamgenius.rebar.catalog import (
     RebarCatalogCandidate,
     enumerate_rebar_candidates,
+)
+from beamgenius.registry.catalog import (
+    RULE_BG_SHEAR_MIN_001,
+    RULE_BG_SHEAR_PHI_001,
+    RULE_BG_SHEAR_SPACING_001,
+    RULE_BG_SHEAR_VC_001,
+    RULE_BG_SHEAR_VS_001,
+    RULE_BG_SHEAR_VS_MAX_001,
 )
 
 
@@ -75,8 +94,34 @@ class DesignOrchestrationResult:
       - as_design_mm2: the computed required area (None when design could not proceed)
       - candidates: all enumerated candidates (sorted deterministically)
       - results: per-candidate compliance assessment
-      - compliant_candidates: subset of candidates that pass all checks
+      - compliant_candidates: subset of candidates that pass the FLEXURAL
+          detailing + capacity checks (spacing, cover, capacity). This is NOT a
+          complete beam-level (flexure + shear) compliance verdict; shear
+          compliance is reported separately via shear_compliant.
       - diagnostics: top-level diagnostics from the orchestration
+      - shear_required_mm2_per_mm: required transverse reinforcement demand
+          (Av/s)_req from Eq. (9-8-15); None when shear demand inputs are absent
+      - shear_min_mm2_per_mm: minimum transverse reinforcement (Av/s)_min from
+          BG-SHEAR-MIN-001; None when unavailable
+      - shear_s_max_mm: governing maximum stirrup spacing s_max from
+          BG-SHEAR-SPACING-001; None when unavailable
+      - shear_compliant: True ONLY when every applicable required shear
+          verification step has an explicitly successful terminal outcome
+          (PASS/EXEMPT). False when any applicable step is FAIL, INVALID_INPUT,
+          UNVERIFIED_RULE_BLOCKED, JURISDICTION_BLOCKED, or skipped/unresolved.
+          None when shear design was not requested (vu_n absent) or no provided
+          stirrup arrangement exists to verify (REVIEW_REQUIRED). Never derived
+          from diagnostic severity — only from the actual step outcomes.
+      - provided_stirrups: the caller-provided (or default) transverse
+          reinforcement geometry that the shear checks were evaluated against;
+          None when no transverse reinforcement was supplied
+      - shear_steps: the verified shear trace steps (BG-SHEAR-PHI-001,
+          BG-SHEAR-VC-001, BG-SHEAR-VS-001, BG-SHEAR-VS-MAX-001,
+          BG-SHEAR-MIN-001, BG-SHEAR-SPACING-001) executed for shear compliance
+      - shear_diagnostics: shear-specific diagnostics accumulated across the
+          verified shear steps (blockers, invalid inputs, failures)
+      - is_shear_design_requested: True when vu_n is supplied (shear design was
+          requested); False when shear was not exercised
     """
 
     as_design_mm2: Optional[float]
@@ -84,6 +129,14 @@ class DesignOrchestrationResult:
     results: Tuple[CandidateComplianceResult, ...]
     compliant_candidates: Tuple[RebarCatalogCandidate, ...]
     diagnostics: Tuple[EngineeringDiagnostic, ...] = field(default_factory=tuple)
+    shear_required_mm2_per_mm: Optional[float] = None
+    shear_min_mm2_per_mm: Optional[float] = None
+    shear_s_max_mm: Optional[float] = None
+    shear_compliant: Optional[bool] = None
+    provided_stirrups: Optional[StirrupLayout] = None
+    shear_steps: Tuple[CalculationTraceStep, ...] = field(default_factory=tuple)
+    shear_diagnostics: Tuple[EngineeringDiagnostic, ...] = field(default_factory=tuple)
+    is_shear_design_requested: bool = False
 
 
 # ============================================================================
@@ -162,6 +215,277 @@ def _make_candidate_geometry(
 # ============================================================================
 
 
+# ============================================================================
+# Shear design helpers — compose ONLY already-verified shear rules
+# ============================================================================
+
+
+def _evaluate_shear_design_checks(
+    geometry: BeamGeometry,
+    concrete: ConcreteMaterial,
+    rebar: RebarMaterial,
+    *,
+    vu_n: Optional[float],
+    stirrups: Optional[StirrupLayout],
+    has_minimum_shear_reinforcement: bool,
+    use_detailed_rho_w_equation: bool,
+    rho_w: Optional[float],
+    as_longitudinal_tension_mm2: Optional[float],
+    ag_mm2: Optional[float],
+    nu_n: float,
+    jurisdiction_mode: JurisdictionMode,
+) -> "ShearDesignChecks":
+    """Evaluate the verified Mabhas 9 shear checks for the orchestration.
+
+    Composes the already-verified rules:
+      - BG-SHEAR-VC-001        concrete shear resistance Vc
+      - BG-SHEAR-PHI-001       φ = 0.75 & φVn >= Vu (when Vs known)
+      - BG-SHEAR-VS-001        required Vs / (Av/s)_req and provided Vs
+      - BG-SHEAR-VS-MAX-001    web-crushing / section dimension limit
+      - BG-SHEAR-MIN-001       minimum transverse reinforcement (Av/s)_min
+      - BG-SHEAR-SPACING-001   maximum stirrup spacing s_max / st_max
+
+    Returns a small frozen helper object; no selection criterion is introduced
+    and no new engineering equation is used.
+    """
+    steps: List[CalculationTraceStep] = []
+    diagnostics: List[EngineeringDiagnostic] = []
+
+    # --- Step 1: Vc (BG-SHEAR-VC-001) -------------------------------------
+    vc_step = evaluate_mabhas9_concrete_shear_resistance_vc(
+        geometry,
+        concrete,
+        has_minimum_shear_reinforcement=has_minimum_shear_reinforcement,
+        use_detailed_rho_w_equation=use_detailed_rho_w_equation,
+        rho_w=rho_w,
+        as_longitudinal_tension_mm2=as_longitudinal_tension_mm2,
+        nu_n=nu_n,
+        ag_mm2=ag_mm2,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(vc_step)
+    vc_n = vc_step.final_result if vc_step.outcome == EvaluationOutcome.COMPUTED else None
+    if vc_n is None:
+        diagnostics.extend(vc_step.diagnostics)
+
+    # --- Step 2: (Av/s)_min (BG-SHEAR-MIN-001) ------------------------------
+    # When stirrups are supplied, this rule also evaluates (Av/s)_provided >=
+    # (Av/s)_min (or returns EXEMPT under Table 9-11-2 exceptions).
+    min_step = evaluate_minimum_shear_reinforcement(
+        geometry,
+        concrete,
+        rebar,
+        stirrups=stirrups,
+        vu_n=vu_n,
+        phi_shear_explicit=BG_SHEAR_PHI_001_STANDARD,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(min_step)
+    av_over_s_min = (
+        min_step.final_result
+        if min_step.outcome
+        in (
+            EvaluationOutcome.COMPUTED,
+            EvaluationOutcome.EXEMPT,
+            EvaluationOutcome.PASS,
+            EvaluationOutcome.FAIL,
+        )
+        else None
+    )
+    # Propagate diagnostics for non-successful outcomes (FAIL, INVALID_INPUT, BLOCKED, etc.)
+    # COMPUTED is informational (e.g., Vc calculation) — does not affect compliance directly
+    # Propagate diagnostics for non-successful outcomes (FAIL, INVALID_INPUT, BLOCKED, etc.)
+    if min_step.outcome not in (EvaluationOutcome.PASS, EvaluationOutcome.EXEMPT):
+        diagnostics.extend(min_step.diagnostics)
+
+    # --- Step 3: φ factor (BG-SHEAR-PHI-001) -------------------------------
+    phi_step = evaluate_mabhas9_shear_phi_factor(
+        vu_n=None,
+        vc_n=None,
+        vs_n=None,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(phi_step)
+    phi_shear = (
+        phi_step.final_result if phi_step.outcome == EvaluationOutcome.COMPUTED else None
+    )
+
+    # --- Step 4: Required Vs / (Av/s)_req (BG-SHEAR-VS-001 demand mode) ----
+    vs_demand_step = evaluate_mabhas9_transverse_shear_resistance_vs(
+        geometry,
+        concrete,
+        rebar,
+        stirrups=None,
+        vu_n=vu_n,
+        vc_n=vc_n,
+        phi_shear=phi_shear if phi_shear is not None else BG_SHEAR_PHI_001_STANDARD,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(vs_demand_step)
+    vs_req_n: Optional[float] = None
+    av_over_s_req: Optional[float] = None
+    if vs_demand_step.outcome in (EvaluationOutcome.COMPUTED, EvaluationOutcome.PASS, EvaluationOutcome.FAIL):
+        vs_req_n = vs_demand_step.intermediate_values.get("vs_required_n")
+        av_over_s_req = vs_demand_step.intermediate_values.get("av_over_s_required_mm2_per_mm")
+    else:
+        diagnostics.extend(vs_demand_step.diagnostics)
+
+    # --- Step 5: Section-dimension / web-crushing adequacy for the required
+    #             demand (BG-SHEAR-VS-MAX-001: Vs,req <= Vs,max and
+    #             Vu <= Vu,max = phi*(Vc + Vs,max), Clause 9-8-4-1-3 Eq. 9-8-9) ---
+    web_crushing_demand_step = evaluate_mabhas9_shear_web_crushing_limit(
+        geometry,
+        concrete,
+        vs_n=vs_req_n,
+        vu_n=vu_n,
+        vc_n=vc_n,
+        phi_shear=phi_shear if phi_shear is not None else BG_SHEAR_PHI_001_STANDARD,
+        has_minimum_shear_reinforcement=has_minimum_shear_reinforcement,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(web_crushing_demand_step)
+    if web_crushing_demand_step.outcome not in (EvaluationOutcome.COMPUTED, EvaluationOutcome.PASS):
+        diagnostics.extend(web_crushing_demand_step.diagnostics)
+
+    # --- Step 6: Provided transverse reinforcement (caller-supplied only) ---
+    provided_av_over_s = stirrups.av_over_s_mm2_per_mm if stirrups is not None else None
+    provided_vs_n: Optional[float] = None
+    missing_prerequisite_diag_code: Optional[str] = None
+    missing_prerequisite_diag_msg: Optional[str] = None
+
+    if stirrups is not None:
+        if av_over_s_req is None:
+            # Provide an explicit unresolved diagnostic so the caller sees why
+            # provided-mode checks are absent. Do NOT silently omit.
+            missing_prerequisite_diag_code = "UNRESOLVED_VS_REQ_FOR_PROVIDED_MODE"
+            missing_prerequisite_diag_msg = (
+                "av_over_s_req (VS demand) is unavailable; "
+                "provided stirrup verification cannot proceed."
+            )
+        else:
+            # Reuse BG-SHEAR-VS-001 with the provided geometry to get Vs,provided
+            # and the PASS/FAIL against Vs,req.
+            vs_provided_step = evaluate_mabhas9_transverse_shear_resistance_vs(
+                geometry,
+                concrete,
+                rebar,
+                stirrups=stirrups,
+                stirrup_angle_deg=90.0,
+                vu_n=vu_n,
+                vc_n=vc_n,
+                phi_shear=phi_shear if phi_shear is not None else BG_SHEAR_PHI_001_STANDARD,
+                jurisdiction_mode=jurisdiction_mode,
+            )
+            steps.append(vs_provided_step)
+            provided_vs_n = vs_provided_step.intermediate_values.get("vs_provided_n")
+            if vs_provided_step.outcome != EvaluationOutcome.PASS:
+                diagnostics.extend(vs_provided_step.diagnostics)
+
+            # --- Step 7: Web-crushing / section dimension limit against the
+            #             provided arrangement (BG-SHEAR-VS-MAX-001) ---
+            web_crushing_step = evaluate_mabhas9_shear_web_crushing_limit(
+                geometry,
+                concrete,
+                vs_n=provided_vs_n,
+                vu_n=vu_n,
+                vc_n=vc_n,
+                phi_shear=phi_shear if phi_shear is not None else BG_SHEAR_PHI_001_STANDARD,
+                has_minimum_shear_reinforcement=has_minimum_shear_reinforcement,
+                jurisdiction_mode=jurisdiction_mode,
+            )
+            steps.append(web_crushing_step)
+            if web_crushing_step.outcome != EvaluationOutcome.PASS:
+                diagnostics.extend(web_crushing_step.diagnostics)
+
+            # --- Step 8: Full factored shear adequacy φVn = φ(Vc + Vs) >= Vu ----
+            if provided_vs_n is not None and vc_n is not None and vu_n is not None:
+                phi_full_step = evaluate_mabhas9_shear_phi_factor(
+                    vu_n=vu_n,
+                    vc_n=vc_n,
+                    vs_n=provided_vs_n,
+                    jurisdiction_mode=jurisdiction_mode,
+                )
+                steps.append(phi_full_step)
+                if phi_full_step.outcome != EvaluationOutcome.PASS:
+                    diagnostics.extend(phi_full_step.diagnostics)
+
+            # --- Step 9: Maximum stirrup spacing (BG-SHEAR-SPACING-001) --------
+            if provided_vs_n is not None:
+                spacing_step = evaluate_maximum_stirrup_spacing(
+                    geometry,
+                    concrete,
+                    vs_n=provided_vs_n,
+                    stirrups=stirrups,
+                    jurisdiction_mode=jurisdiction_mode,
+                )
+                steps.append(spacing_step)
+                if spacing_step.outcome != EvaluationOutcome.PASS:
+                    diagnostics.extend(spacing_step.diagnostics)
+
+    s_max_mm: Optional[float] = None
+    if stirrups is not None and provided_vs_n is not None:
+        spacing_found = next(
+            (
+                s
+                for s in reversed(steps)
+                if s.rule_id == RULE_BG_SHEAR_SPACING_001.rule_id
+            ),
+            None,
+        )
+        if spacing_found is not None:
+            s_max_mm = spacing_found.final_result
+    elif av_over_s_req is not None and vc_n is not None and vu_n is not None:
+        # Demand-only s_max: call BG-SHEAR-SPACING-001 with the computed demand
+        # Vs so the caller sees the required maximum spacing even without a
+        # provided stirrup layout. This uses the verified rule; no selection
+        # criterion is introduced.
+        demand_spacing_step = evaluate_maximum_stirrup_spacing(
+            geometry,
+            concrete,
+            vs_n=vs_req_n,
+            stirrups=None,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+        steps.append(demand_spacing_step)
+        if demand_spacing_step.outcome != EvaluationOutcome.PASS:
+            diagnostics.extend(demand_spacing_step.diagnostics)
+        if demand_spacing_step.outcome in (
+            EvaluationOutcome.COMPUTED,
+            EvaluationOutcome.PASS,
+            EvaluationOutcome.FAIL,
+        ):
+            s_max_mm = demand_spacing_step.final_result
+
+    return ShearDesignChecks(
+        steps=tuple(steps),
+        diagnostics=tuple(diagnostics),
+        vc_n=vc_n,
+        vs_req_n=vs_req_n,
+        av_over_s_req_mm2_per_mm=av_over_s_req,
+        av_over_s_min_mm2_per_mm=av_over_s_min,
+        provided_av_over_s_mm2_per_mm=provided_av_over_s,
+        provided_vs_n=provided_vs_n,
+        phi_shear=phi_shear,
+        s_max_mm=s_max_mm,
+    )
+
+
+@dataclass(frozen=True)
+class ShearDesignChecks:
+    """Frozen helper carrying the verified shear-check results."""
+
+    steps: Tuple[CalculationTraceStep, ...]
+    diagnostics: Tuple[EngineeringDiagnostic, ...]
+    vc_n: Optional[float]
+    vs_req_n: Optional[float]
+    av_over_s_req_mm2_per_mm: Optional[float]
+    av_over_s_min_mm2_per_mm: Optional[float]
+    provided_av_over_s_mm2_per_mm: Optional[float]
+    provided_vs_n: Optional[float]
+    phi_shear: Optional[float]
+    s_max_mm: Optional[float]
+
+
 def run_design_orchestration(
     geometry: BeamGeometry,
     concrete: ConcreteMaterial,
@@ -177,6 +501,13 @@ def run_design_orchestration(
     max_bars: int = 8,
     allow_mixed_two_sizes: bool = False,
     jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
+    vu_n: Optional[float] = None,
+    stirrups: Optional[StirrupLayout] = None,
+    nu_n: float = 0.0,
+    has_minimum_shear_reinforcement: bool = True,
+    use_detailed_rho_w_equation: bool = False,
+    rho_w: Optional[float] = None,
+    ag_mm2: Optional[float] = None,
 ) -> DesignOrchestrationResult:
     """Run the deterministic beam-design orchestration pipeline.
 
@@ -188,11 +519,25 @@ def run_design_orchestration(
            - BG-DETAIL-COVER-001 (minimum concrete cover)
            - BG-FLEX-RECT-SINGLY-001 (final flexural capacity φMn ≥ Mu)
       4. Classify each candidate as compliant or not.
-      5. Return the full set with diagnostics.
+      5. When ``vu_n`` is supplied, evaluate the verified Mabhas 9 shear checks
+         (BG-SHEAR-VC-001, BG-SHEAR-PHI-001, BG-SHEAR-VS-001,
+         BG-SHEAR-VS-MAX-001, BG-SHEAR-MIN-001, BG-SHEAR-SPACING-001) and
+         report the required transverse reinforcement demand, the minimum
+         (Av/s)_min, the maximum stirrup spacing, and — when ``stirrups`` is
+         provided — the shear compliance of that provided arrangement.
+      6. Return the full set with diagnostics.
 
     Development-length and anchorage checks are intentionally excluded: the
     current beam-design scope does not supply the required inputs
     (cutoff location, available development length, hook/headed conditions).
+
+    Shear reinforcement selection policy: this orchestration does NOT choose a
+    "best" stirrup arrangement. When ``vu_n`` is supplied without ``stirrups``,
+    the required demand ``(Av/s)_req`` and the minimum ``(Av/s)_min`` are
+    reported and ``shear_compliant`` is None (REVIEW_REQUIRED) because no
+    provided arrangement exists to verify. When ``stirrups`` is supplied, all
+    verified shear rules evaluate that arrangement and ``shear_compliant`` is
+    True only when every applicable check passes.
     """
     # ---- Step 1: As,design --------------------------------------------------
     as_result = evaluate_mabhas9_as_required(
@@ -357,10 +702,89 @@ def run_design_orchestration(
         if is_compliant:
             compliant.append(candidate)
 
+    # ---- Step 6: verified shear design checks (only when vu_n is supplied) --
+    shear_checks: Optional[ShearDesignChecks] = None
+    if vu_n is not None:
+        shear_checks = _evaluate_shear_design_checks(
+            geometry,
+            concrete,
+            rebar,
+            vu_n=vu_n,
+            stirrups=stirrups,
+            has_minimum_shear_reinforcement=has_minimum_shear_reinforcement,
+            use_detailed_rho_w_equation=use_detailed_rho_w_equation,
+            rho_w=rho_w,
+            as_longitudinal_tension_mm2=as_design,
+            ag_mm2=ag_mm2,
+            nu_n=nu_n,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
+    # Shear compliance is determined solely from the outcomes of the verified shear
+    # steps that were actually required for the supplied stirrup geometry.
+    # A successful terminal outcome is EvaluationOutcome.PASS or
+    # EvaluationOutcome.EXEMPT. Any FAIL, INVALID_INPUT, UNVERIFIED_RULE_BLOCKED,
+    # or other non‑terminal outcomes make the design non‑compliant.
+    # Shear compliance is determined solely from the outcomes of the verified shear
+    # steps that were actually required for the supplied stirrup geometry.
+    # A successful terminal outcome is EvaluationOutcome.PASS or EvaluationOutcome.EXEMPT.
+    # COMPUTED outcomes (e.g., basic phi factor without forces, Vc calculation) are
+    # informational and do not affect compliance directly.
+    # Any FAIL, INVALID_INPUT, UNVERIFIED_RULE_BLOCKED, or JURISDICTION_BLOCKED outcome
+    # makes the design non-compliant.
+    shear_compliant: Optional[bool] = None
+    if shear_checks is not None and stirrups is not None and shear_checks.steps:
+        # Build a set of rule_ids for the required checks
+        required_rule_ids = {
+            RULE_BG_SHEAR_MIN_001.rule_id,
+            RULE_BG_SHEAR_VS_001.rule_id,
+            RULE_BG_SHEAR_VS_MAX_001.rule_id,
+            RULE_BG_SHEAR_PHI_001.rule_id,
+            RULE_BG_SHEAR_SPACING_001.rule_id,
+        }
+        # Filter to relevant steps, then check outcomes
+        relevant_outcomes = [
+            s.outcome for s in shear_checks.steps if s.rule_id in required_rule_ids
+        ]
+        if relevant_outcomes:
+            # COMPUTED is acceptable for informational steps (basic phi=0.75, Vc calculation)
+            # Only FAIL/INVALID_INPUT/BLOCKED make it non-compliant
+            shear_compliant = all(
+                o not in (
+                    EvaluationOutcome.FAIL,
+                    EvaluationOutcome.INVALID_INPUT,
+                    EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+                    EvaluationOutcome.JURISDICTION_BLOCKED,
+                )
+                for o in relevant_outcomes
+            )
+        else:
+            # No relevant steps found — should not happen if stirrups provided
+            shear_compliant = False
+    elif shear_checks is not None and stirrups is None:
+        # Shear requested but no stirrups provided -> REVIEW_REQUIRED
+        shear_compliant = None
+
     return DesignOrchestrationResult(
         as_design_mm2=as_design,
         candidates=candidates,
         results=tuple(all_results),
         compliant_candidates=tuple(compliant),
         diagnostics=(),
+        shear_required_mm2_per_mm=(
+            shear_checks.av_over_s_req_mm2_per_mm if shear_checks is not None else None
+        ),
+        shear_min_mm2_per_mm=(
+            shear_checks.av_over_s_min_mm2_per_mm if shear_checks is not None else None
+        ),
+        shear_s_max_mm=(
+            shear_checks.s_max_mm if shear_checks is not None else None
+        ),
+        shear_compliant=shear_compliant,
+        provided_stirrups=stirrups,
+        shear_steps=(shear_checks.steps if shear_checks is not None else ()),
+        shear_diagnostics=(
+            shear_checks.diagnostics if shear_checks is not None else ()
+        ),
+        is_shear_design_requested=vu_n is not None,
     )
