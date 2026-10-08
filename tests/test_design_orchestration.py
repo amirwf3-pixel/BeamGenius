@@ -689,3 +689,220 @@ class TestShearRegressionF_DemandOnlySMax:
         # For our test params, Condition 1 applies (Vs <= 0.33*sqrt(fc)*bw*d)
         # s_max = min(d/2, 600) = min(220, 600) = 220 mm
         assert result.shear_s_max_mm == 220.0
+
+
+class TestContinuousShearDomain_A_NoShearRequest:
+    """Test A: No shear request -> shear_domain is None."""
+
+    def test_no_vu_no_domain(self, geometry, concrete, rebar):
+        """When vu_n is absent, shear_domain must be None."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+        )
+        assert result.shear_domain is None
+        assert result.is_shear_design_requested is False
+
+
+class TestContinuousShearDomain_B_DomainPresent:
+    """Test B: Shear requested -> shear_domain is present."""
+
+    def test_vu_produces_domain(self, geometry, concrete, rebar):
+        """When vu_n is supplied, shear_domain must be populated."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        assert result.shear_domain is not None
+        assert result.is_shear_design_requested is True
+
+
+class TestContinuousShearDomain_C_AvOverSBounds:
+    """Test C: (Av/s) bounds are reported from verified rules."""
+
+    def test_av_over_s_values_populated(self, geometry, concrete, rebar):
+        """shear_domain must contain req and min Av/s values."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        assert domain.av_over_s_req_mm2_per_mm is not None
+        assert domain.av_over_s_min_mm2_per_mm is not None
+        # Governing is max of required and minimum
+        assert domain.av_over_s_governing_mm2_per_mm is not None
+        assert domain.av_over_s_governing_mm2_per_mm >= domain.av_over_s_req_mm2_per_mm
+
+
+class TestContinuousShearDomain_D_SMax:
+    """Test D: s_max is present in continuous domain."""
+
+    def test_s_max_in_domain(self, geometry, concrete, rebar):
+        """shear_domain.s_max_mm must match orchestration shear_s_max_mm."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        assert domain.s_max_mm is not None
+        assert domain.s_max_mm == result.shear_s_max_mm
+
+
+class TestContinuousShearDomain_E_TieDiameter:
+    """Test E: Tie diameter lower bound behavior."""
+
+    def test_tie_diameter_blocked_missing_bundled(self, geometry, concrete, rebar):
+        """Without is_bundled input, evaluator returns UNVERIFIED_RULE_BLOCKED."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        assert domain is not None
+        # Evaluator blocks when is_bundled is None (required input)
+        assert domain.tie_diameter_lower_bound_mm is None
+        assert domain.tie_diameter_dia_step_blocked is True
+        # Check trace: dia step must be present
+        dia_steps = [s for s in domain.steps if s.rule_id == "BG-TRANS-TIE-DIA-001"]
+        assert len(dia_steps) == 1
+        assert dia_steps[0].outcome.name == "UNVERIFIED_RULE_BLOCKED"
+
+    def test_tie_diameter_with_all_inputs_produces_result(self, concrete, rebar):
+        """When all inputs provided, evaluator produces computed bound."""
+        from beamgenius.engine.transverse_reinforcement_mabhas9 import evaluate_tie_diameter
+        dia_step = evaluate_tie_diameter(
+            longitudinal_bar_diameter_mm=25.0,
+            is_bundled=False,
+            provided_tie_diameter_mm=10.0,
+        )
+        assert dia_step.outcome.name == "PASS"
+        assert dia_step.final_result == 10.0
+
+
+class TestContinuousShearDomain_F_TieSpacing:
+    """Test F: Tie spacing evaluator contract in continuous mode."""
+
+    def test_spacing_blocked_without_provided_inputs(self, geometry, concrete, rebar):
+        """Without provided spacing, evaluator returns UNVERIFIED_RULE_BLOCKED."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        assert domain is not None
+        # Evaluator blocks when provided_clear_spacing is None
+        assert domain.tie_clear_spacing_min_mm is None
+        assert domain.tie_cc_spacing_max_mm is None
+        # Check trace: spacing step must be present and blocked
+        spacing_steps = [s for s in domain.steps if s.rule_id == "BG-TRANS-TIE-SPACING-001"]
+        assert len(spacing_steps) == 1
+        assert spacing_steps[0].outcome.name == "UNVERIFIED_RULE_BLOCKED"
+
+    def test_spacing_with_all_inputs_produces_result(self, concrete, rebar):
+        """When all inputs provided, evaluator produces computed bounds."""
+        from beamgenius.engine.transverse_reinforcement_mabhas9 import evaluate_tie_spacing
+        step = evaluate_tie_spacing(
+            provided_clear_spacing_mm=20.0,
+            provided_center_to_center_spacing_mm=150.0,
+            aggregate_size_mm=20.0,
+            longitudinal_bar_diameter_mm=25.0,
+            transverse_bar_diameter_mm=10.0,
+            smallest_member_dimension_mm=300.0,
+        )
+        assert step.outcome.name == "PASS"
+        assert step.final_result == 300.0  # max_cc_allowed
+        iv = step.intermediate_values
+        assert iv["min_clear_required_mm"] == 20.0 / 3.0
+        assert iv["max_cc_allowed_mm"] == 300.0
+
+
+class TestContinuousShearDomain_G_TraceSteps:
+    """Test G: Domain includes trace steps from transverse rules."""
+
+    def test_domain_has_trace_steps(self, geometry, concrete, rebar):
+        """shear_domain.steps must contain actual evaluator trace."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        assert domain is not None
+        # Both transverse evaluators were called
+        rule_ids = [s.rule_id for s in domain.steps]
+        assert "BG-TRANS-TIE-DIA-001" in rule_ids
+        assert "BG-TRANS-TIE-SPACING-001" in rule_ids
+        # Steps are blocked because required inputs are missing
+        for step in domain.steps:
+            assert step.outcome in (
+                EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+                EvaluationOutcome.JURISDICTION_BLOCKED,
+            )
+
+
+class TestContinuousShearDomain_H_NoInvention:
+    """Test H: Domain does not invent discrete candidates or ranking."""
+
+    def test_no_candidate_list(self, geometry, concrete, rebar):
+        """shear_domain must not contain a list of discrete stirrup candidates."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        # Domain has continuous bounds, not discrete candidates
+        assert not hasattr(domain, 'candidates')
+        assert not hasattr(domain, 'ranking')
+        assert not hasattr(domain, 'selected')
+
+
+class TestContinuousShearDomain_I_DiagnosticsReported:
+    """Test I: Blocked evaluators report diagnostics."""
+
+    def test_diagnostics_report_blocked_prerequisites(self, geometry, concrete, rebar):
+        """When evaluators block, diagnostics identify missing inputs."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        # Diagnostics should identify the missing prerequisites
+        diag_codes = [d.code for d in domain.diagnostics]
+        # is_bundled is missing -> MISSING_IS_BUNDLED
+        assert "MISSING_IS_BUNDLED" in diag_codes
+        # provided_clear_spacing is missing -> MISSING_PROVIDED_CLEAR_SPACING
+        assert "MISSING_PROVIDED_CLEAR_SPACING" in diag_codes
+
+
+class TestContinuousShearDomain_J_PreservedValues:
+    """Test J: Domain values are consistent with shear check values."""
+
+    def test_values_preserved_from_shear_checks(self, geometry, concrete, rebar):
+        """Domain must preserve req/min values from ShearDesignChecks."""
+        result = run_design_orchestration(
+            geometry, concrete, rebar,
+            mu_nmm=100e6,
+            aggregate_size_mm=20.0,
+            vu_n=100e3,
+        )
+        domain = result.shear_domain
+        # Values must match the top-level shear fields
+        assert domain.av_over_s_req_mm2_per_mm == result.shear_required_mm2_per_mm
+        assert domain.av_over_s_min_mm2_per_mm == result.shear_min_mm2_per_mm
+        assert domain.s_max_mm == result.shear_s_max_mm

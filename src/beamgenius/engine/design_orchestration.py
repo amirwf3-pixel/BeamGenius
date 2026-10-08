@@ -55,6 +55,10 @@ from beamgenius.engine.shear_mabhas9 import (
     evaluate_maximum_stirrup_spacing,
     evaluate_minimum_shear_reinforcement,
 )
+from beamgenius.engine.transverse_reinforcement_mabhas9 import (
+    evaluate_tie_diameter,
+    evaluate_tie_spacing,
+)
 from beamgenius.rebar.catalog import (
     RebarCatalogCandidate,
     enumerate_rebar_candidates,
@@ -122,6 +126,10 @@ class DesignOrchestrationResult:
           verified shear steps (blockers, invalid inputs, failures)
       - is_shear_design_requested: True when vu_n is supplied (shear design was
           requested); False when shear was not exercised
+      - shear_domain: continuous admissible domain for shear reinforcement
+          (Av/s bounds, s_max, tie diameter/spacing constraints) computed
+          from verified rules without inventing discrete candidates; None
+          when shear design was not requested
     """
 
     as_design_mm2: Optional[float]
@@ -137,6 +145,7 @@ class DesignOrchestrationResult:
     shear_steps: Tuple[CalculationTraceStep, ...] = field(default_factory=tuple)
     shear_diagnostics: Tuple[EngineeringDiagnostic, ...] = field(default_factory=tuple)
     is_shear_design_requested: bool = False
+    shear_domain: Optional["ContinuousShearDesignDomain"] = None
 
 
 # ============================================================================
@@ -470,6 +479,138 @@ def _evaluate_shear_design_checks(
     )
 
 
+def _evaluate_continuous_shear_domain(
+    geometry: BeamGeometry,
+    *,
+    shear_checks: "ShearDesignChecks",
+    aggregate_size_mm: Optional[float],
+    jurisdiction_mode: JurisdictionMode,
+) -> "ContinuousShearDesignDomain":
+    """Evaluate the continuous admissible domain for shear reinforcement.
+
+    Calls the verified transverse-reinforcement evaluators (BG-TRANS-TIE-DIA-001,
+    BG-TRANS-TIE-SPACING-001) with the inputs available from the geometry and
+    shear-checks pipeline. The evaluators are verification-oriented: they require
+    a provided tie diameter and provided spacing to produce PASS/FAIL outcomes.
+    In continuous-design mode these inputs are unavailable, so the evaluators
+    return UNVERIFIED_RULE_BLOCKED with explicit diagnostic messages identifying
+    the missing prerequisites.
+
+    This implementation does NOT:
+      - duplicate evaluator formulas in this module
+      - invent defaults for is_bundled, provided_tie_diameter, or spacing values
+      - compute engineering bounds from constants without evaluator trace
+    """
+    steps: List[CalculationTraceStep] = []
+    diagnostics: List[EngineeringDiagnostic] = []
+
+    # --- Determine longitudinal bar info --------------------------------
+    max_long_dia: Optional[float] = None
+    if geometry.tension_rebar_groups:
+        max_long_dia = max(g.bar_diameter_mm for g in geometry.tension_rebar_groups)
+
+    # --- Call BG-TRANS-TIE-DIA-001 evaluator ----------------------------
+    # Pass available inputs; the evaluator will BLOCK if is_bundled or
+    # provided_tie_diameter are missing (correct behavior for continuous mode).
+    dia_step = evaluate_tie_diameter(
+        longitudinal_bar_diameter_mm=max_long_dia,
+        is_bundled=None,  # Bundled status is not tracked in BeamGeometry
+        provided_tie_diameter_mm=None,  # We're designing, not verifying
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(dia_step)
+    if dia_step.outcome not in (
+        EvaluationOutcome.COMPUTED,
+        EvaluationOutcome.PASS,
+    ):
+        diagnostics.extend(dia_step.diagnostics)
+
+    # --- Call BG-TRANS-TIE-SPACING-001 evaluator ------------------------
+    # Pass available inputs; the evaluator will BLOCK if provided spacing
+    # values are missing (correct behavior for continuous mode).
+    smallest_dim = min(geometry.bw_mm, geometry.h_mm) if geometry.bw_mm and geometry.h_mm else None
+    transverse_dia: Optional[float] = None
+    if dia_step.outcome == EvaluationOutcome.PASS and dia_step.final_result is not None:
+        transverse_dia = dia_step.final_result
+
+    spacing_step = evaluate_tie_spacing(
+        provided_clear_spacing_mm=None,
+        provided_center_to_center_spacing_mm=None,
+        aggregate_size_mm=aggregate_size_mm,
+        longitudinal_bar_diameter_mm=max_long_dia,
+        transverse_bar_diameter_mm=transverse_dia,
+        smallest_member_dimension_mm=float(smallest_dim) if smallest_dim is not None else None,
+        jurisdiction_mode=jurisdiction_mode,
+    )
+    steps.append(spacing_step)
+    if spacing_step.outcome not in (
+        EvaluationOutcome.COMPUTED,
+        EvaluationOutcome.PASS,
+    ):
+        diagnostics.extend(spacing_step.diagnostics)
+
+    # --- Assemble governing values from existing shear checks -----------
+    av_req = (
+        shear_checks.av_over_s_req_mm2_per_mm
+        if shear_checks is not None
+        else None
+    )
+    av_min = (
+        shear_checks.av_over_s_min_mm2_per_mm
+        if shear_checks is not None
+        else None
+    )
+    av_gov: Optional[float] = None
+    if av_req is not None and av_min is not None:
+        av_gov = max(av_req, av_min)
+    elif av_req is not None:
+        av_gov = av_req
+    elif av_min is not None:
+        av_gov = av_min
+
+    s_max = (
+        shear_checks.s_max_mm if shear_checks is not None else None
+    )
+
+    # --- Extract evaluator-provided results when available -------------
+    # These are None when the evaluator could not produce them due to
+    # missing prerequisites (is_bundled, provided_tie_diameter, etc.)
+    tie_dia_lower: Optional[float] = None
+    if dia_step.outcome == EvaluationOutcome.PASS and dia_step.final_result is not None:
+        tie_dia_lower = dia_step.final_result
+
+    clear_min: Optional[float] = None
+    cc_max: Optional[float] = None
+    if spacing_step.outcome == EvaluationOutcome.PASS and spacing_step.final_result is not None:
+        iv = spacing_step.intermediate_values
+        clear_min = iv.get("min_clear_required_mm")
+        cc_max = iv.get("max_cc_allowed_mm")
+    elif spacing_step.outcome == EvaluationOutcome.FAIL and spacing_step.final_result is not None:
+        # FAIL still has the computed limits in final_result
+        cc_max = spacing_step.final_result
+        iv = spacing_step.intermediate_values
+        clear_min = iv.get("min_clear_required_mm")
+
+    # Determine if diameter step is blocked
+    dia_blocked = dia_step.outcome in (
+        EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+        EvaluationOutcome.JURISDICTION_BLOCKED,
+    )
+
+    return ContinuousShearDesignDomain(
+        av_over_s_req_mm2_per_mm=av_req,
+        av_over_s_min_mm2_per_mm=av_min,
+        av_over_s_governing_mm2_per_mm=av_gov,
+        s_max_mm=s_max,
+        tie_diameter_lower_bound_mm=tie_dia_lower,
+        tie_diameter_dia_step_blocked=dia_blocked,
+        tie_clear_spacing_min_mm=clear_min,
+        tie_cc_spacing_max_mm=cc_max,
+        steps=tuple(steps),
+        diagnostics=tuple(diagnostics),
+    )
+
+
 @dataclass(frozen=True)
 class ShearDesignChecks:
     """Frozen helper carrying the verified shear-check results."""
@@ -484,6 +625,38 @@ class ShearDesignChecks:
     provided_vs_n: Optional[float]
     phi_shear: Optional[float]
     s_max_mm: Optional[float]
+
+
+@dataclass(frozen=True)
+class ContinuousShearDesignDomain:
+    """Continuous admissible domain for shear reinforcement design.
+
+    Represents the feasible region without inventing discrete candidates:
+      - (Av/s)_required: from BG-SHEAR-VS-001 demand mode
+      - (Av/s)_minimum: from BG-SHEAR-MIN-001
+      - governing Av/s: max of required and minimum
+      - s_max: from BG-SHEAR-SPACING-001 demand mode
+      - tie_diameter_lower_bound: minimum permissible tie diameter from
+          BG-TRANS-TIE-DIA-001 (None if blocked/invalid)
+      - tie_clear_spacing_min: from BG-TRANS-TIE-SPACING-001 lower bound
+          (d_agg / 3); None if unavailable
+      - tie_cc_spacing_max: from BG-TRANS-TIE-SPACING-001 upper bound
+          min(16*db_long, 48*db_trans, smallest_member_dimension); None
+          if unavailable
+      - steps: trace steps from the transverse-reinforcement evaluators
+      - diagnostics: any blockers or invalid-input diagnostics
+    """
+
+    av_over_s_req_mm2_per_mm: Optional[float]
+    av_over_s_min_mm2_per_mm: Optional[float]
+    av_over_s_governing_mm2_per_mm: Optional[float]
+    s_max_mm: Optional[float]
+    tie_diameter_lower_bound_mm: Optional[float]
+    tie_diameter_dia_step_blocked: bool
+    tie_clear_spacing_min_mm: Optional[float]
+    tie_cc_spacing_max_mm: Optional[float]
+    steps: Tuple[CalculationTraceStep, ...]
+    diagnostics: Tuple[EngineeringDiagnostic, ...]
 
 
 def run_design_orchestration(
@@ -765,6 +938,16 @@ def run_design_orchestration(
         # Shear requested but no stirrups provided -> REVIEW_REQUIRED
         shear_compliant = None
 
+    # ---- Step 7: continuous shear design domain -------------------------
+    continuous_domain = None
+    if vu_n is not None and shear_checks is not None:
+        continuous_domain = _evaluate_continuous_shear_domain(
+            geometry=geometry,
+            shear_checks=shear_checks,
+            aggregate_size_mm=aggregate_size_mm,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
     return DesignOrchestrationResult(
         as_design_mm2=as_design,
         candidates=candidates,
@@ -787,4 +970,5 @@ def run_design_orchestration(
             shear_checks.diagnostics if shear_checks is not None else ()
         ),
         is_shear_design_requested=vu_n is not None,
+        shear_domain=continuous_domain,
     )
