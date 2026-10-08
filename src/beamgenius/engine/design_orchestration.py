@@ -46,6 +46,9 @@ from beamgenius.engine.detailing_spacing_mabhas9 import (
     evaluate_longitudinal_bar_clear_spacing,
 )
 from beamgenius.engine.flexure_mabhas9 import evaluate_mabhas9_flexural_capacity
+from beamgenius.engine.development_length_mabhas9 import (
+    evaluate_dev_length_tension,
+)
 from beamgenius.engine.shear_mabhas9 import (
     BG_SHEAR_PHI_001_STANDARD,
     evaluate_mabhas9_concrete_shear_resistance_vc,
@@ -64,6 +67,7 @@ from beamgenius.rebar.catalog import (
     enumerate_rebar_candidates,
 )
 from beamgenius.registry.catalog import (
+    RULE_BG_DEV_LENGTH_TENSION_001,
     RULE_BG_SHEAR_MIN_001,
     RULE_BG_SHEAR_PHI_001,
     RULE_BG_SHEAR_SPACING_001,
@@ -88,6 +92,13 @@ class CandidateComplianceResult:
     capacity_check: CalculationTraceStep
     is_compliant: bool
     block_reason: Optional[str] = None
+    # Development-length trace (Phase B). None when the candidate is unsupported
+    # (e.g., mixed-diameter) or the orchestration has not yet integrated the
+    # evaluator for this field. A populated step carries the evaluator's outcome:
+    # COMPUTED when all required inputs are known; UNVERIFIED_RULE_BLOCKED when
+    # required inputs are missing (e.g. top_bar_placement=None); or an explicit
+    # blocked step for candidates that Phase B does not support.
+    ld_check: Optional[CalculationTraceStep] = None
 
 
 @dataclass(frozen=True)
@@ -130,6 +141,14 @@ class DesignOrchestrationResult:
           (Av/s bounds, s_max, tie diameter/spacing constraints) computed
           from verified rules without inventing discrete candidates; None
           when shear design was not requested
+      - ld_steps: per-candidate development-length traces from the verified
+          evaluator BG-DEV-LENGTH-TENSION-001 (Eq. 9-21-1), executed only for
+          single-diameter candidates with all required inputs; each step is
+          either COMPUTED (when top_bar_placement and material classification
+          fields are known) or UNVERIFIED_RULE_BLOCKED (when a required input
+          is missing or the candidate is unsupported). The tuple is ordered
+          identically to the candidates / results tuples. Empty when the
+          orchestration has not integrated development-length evaluation.
     """
 
     as_design_mm2: Optional[float]
@@ -146,6 +165,7 @@ class DesignOrchestrationResult:
     shear_diagnostics: Tuple[EngineeringDiagnostic, ...] = field(default_factory=tuple)
     is_shear_design_requested: bool = False
     shear_domain: Optional["ContinuousShearDesignDomain"] = None
+    ld_steps: Tuple[CalculationTraceStep, ...] = field(default_factory=tuple)
 
 
 # ============================================================================
@@ -797,6 +817,7 @@ def run_design_orchestration(
 
     # ---- Step 4–5: evaluate each candidate ----------------------------------
     all_results: List[CandidateComplianceResult] = []
+    ld_steps_list: List[CalculationTraceStep] = []
     compliant: List[RebarCatalogCandidate] = []
 
     # Pre-compute geometry once (same bw, h, cover etc.)
@@ -849,6 +870,57 @@ def run_design_orchestration(
             and capacity_step.outcome == EvaluationOutcome.PASS
         )
 
+        # --- Development-length check (Phase B: single-diameter only) -------
+        if len(candidate.groups) == 1:
+            ld_step = evaluate_dev_length_tension(
+                steel_grade=rebar.steel_grade,
+                bar_diameter_mm=candidate.groups[0].bar_diameter_mm,
+                yield_stress_mpa=rebar.fy_mpa,
+                concrete_strength_mpa=concrete.fc_prime_mpa,
+                concrete_weight_class=concrete.concrete_weight_class,
+                coating_class=rebar.coating_class,
+                top_bar_placement=geometry.top_bar_placement,
+                concrete_cover_mm=geometry.clear_cover_mm,
+                clear_spacing_mm=provided_spacing,
+                apply_k_tr=False,
+                apply_excess_reinforcement_reduction=False,
+                jurisdiction_mode=jurisdiction_mode,
+            )
+        else:
+            # Mixed-diameter candidates are unsupported in Phase B.
+            # Record an explicit blocked trace rather than silently using a
+            # representative diameter.
+            ld_step = CalculationTraceStep.from_rule(
+                RULE_BG_DEV_LENGTH_TENSION_001,
+                normalized_inputs={
+                    "steel_grade": rebar.steel_grade.value
+                    if rebar.steel_grade is not None else None,
+                    "bar_diameter_mm": None,
+                    "yield_stress_mpa": rebar.fy_mpa,
+                    "concrete_strength_mpa": concrete.fc_prime_mpa,
+                    "top_bar_placement": geometry.top_bar_placement,
+                },
+                intermediate_values={},
+                final_result=None,
+                unit="mm",
+                outcome=EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+                diagnostics=(EngineeringDiagnostic(
+                    code="SINGLE_DIAMETER_REQUIRED_PHASE_B",
+                    severity=DiagnosticSeverity.BLOCK,
+                    message=(
+                        "Development length evaluation is only supported for "
+                        "single-diameter candidates in Phase B; candidate has "
+                        f"{len(candidate.groups)} bar-diameter groups."
+                    ),
+                    rule_id=RULE_BG_DEV_LENGTH_TENSION_001.rule_id,
+                    field_name="candidate_groups",
+                ),),
+                message=(
+                    "Development length evaluation skipped: mixed-diameter "
+                    "candidate not supported in Phase B."
+                ),
+            )
+
         # Identify first blocking/failing reason (for diagnostics)
         block_reason: Optional[str] = None
         for step, label in [
@@ -870,8 +942,10 @@ def run_design_orchestration(
             capacity_check=capacity_step,
             is_compliant=is_compliant,
             block_reason=block_reason,
+            ld_check=ld_step,
         )
         all_results.append(cr)
+        ld_steps_list.append(ld_step)
         if is_compliant:
             compliant.append(candidate)
 
@@ -971,4 +1045,5 @@ def run_design_orchestration(
         ),
         is_shear_design_requested=vu_n is not None,
         shear_domain=continuous_domain,
+        ld_steps=tuple(ld_steps_list),
     )
