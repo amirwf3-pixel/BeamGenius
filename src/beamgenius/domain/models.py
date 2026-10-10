@@ -20,6 +20,7 @@ from beamgenius.domain.enums import (
     ConcreteWeightClass,
     FlangeCondition,
     SectionType,
+    SeismicFrameType,
     SteelGradeClass,
 )
 
@@ -137,6 +138,7 @@ class BeamGeometry:
     clear_span_ln_mm: Optional[float] = None
     is_isolated_t_beam: bool = False
     top_bar_placement: Optional[bool] = None
+    seismic_frame_type: Optional[SeismicFrameType] = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "tension_rebar_groups", tuple(self.tension_rebar_groups))

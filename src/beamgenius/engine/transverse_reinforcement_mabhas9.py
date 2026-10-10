@@ -27,6 +27,10 @@ footer-confirmed Printed pp. 443-450 / PDF pp. 463-470):
   each end (9-21-6-3-4),
 - ``BG-TRANS-SPIRAL-LAP-001``: spiral lap splice length = max(k*d_b, 300 mm),
   k = 48 or 72 per Table 9-21-7 (9-21-6-3-6).
+- ``BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001``: high-ductility beam tie spacing
+  (Printed p. 383 / PDF p. 400).
+- ``BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001``: medium-ductility beam tie spacing
+  (Printed p. 373 / PDF p. 373).
 
 Explicitly NOT promoted (kept BLOCKED / VERIFY_PENDING — out-of-scope
 dependencies or unresolved semantics; see the blocked sentinel rules
@@ -89,6 +93,8 @@ from beamgenius.registry.catalog import (
     RULE_BG_TRANS_DORGIR_001,
     RULE_BG_TRANS_RECT_TIE_001,
     RULE_BG_TRANS_SEISMIC_HOOK_001,
+    RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001,
+    RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001,
     RULE_BG_TRANS_SPIRAL_ANCHOR_001,
     RULE_BG_TRANS_SPIRAL_DIA_001,
     RULE_BG_TRANS_SPIRAL_LAP_001,
@@ -115,6 +121,29 @@ from beamgenius.registry.gatekeeper import GatekeeperDecision, evaluate_rule_gat
 BG_TRANS_TIE_CLEAR_AGG_DIVISOR: float = 3.0
 BG_TRANS_TIE_CC_LONG_FACTOR: float = 16.0
 BG_TRANS_TIE_CC_TRANS_FACTOR: float = 48.0
+
+# --- Clause 9-20-6-3-ب seismic tie spacing for high-ductility beams
+# (PDF p. 400 / Printed p. 383). Verbatim visual read:
+#   s_cc_max = min(h/4, 6*d_b_long (f_y <= 420 MPa),
+#                  5*d_b_long (f_y = 520 MPa, not bundled), 150 mm)
+# The 6*d_b / 5*d_b branches are keyed on the longitudinal bar yield strength;
+# 420 < f_y < 520 MPa is in neither branch and is deterministically BLOCKED.
+BG_TRANS_SEISMIC_TIE_H_QUARTER_HEIGHT_DIVISOR: float = 4.0
+BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_LOW_FY: float = 6.0
+BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_HIGH_FY: float = 5.0
+BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA: float = 420.0
+BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA: float = 520.0
+BG_TRANS_SEISMIC_TIE_H_MAX_SPACING_MM: float = 150.0
+
+# --- Clause 9-20-5-3 seismic tie spacing for medium-ductility beams
+# (PDF p. 373 / Printed p. 373). Verbatim visual read:
+#   α: 直径 ≥ 8 mm
+#   β:  s ≤ min(h/4, 8·d_b_long, 24·d_tie, 200 mm)
+BG_TRANS_SEISMIC_TIE_M_MIN_TIE_DIA_MM: float = 8.0
+BG_TRANS_SEISMIC_TIE_M_QUARTER_HEIGHT_DIVISOR: float = 4.0
+BG_TRANS_SEISMIC_TIE_M_LONG_FACTOR: float = 8.0
+BG_TRANS_SEISMIC_TIE_M_TIE_FACTOR: float = 24.0
+BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM: float = 200.0
 
 # --- Clause 9-21-6-2-2 minimum tie diameter (PDF p. 466 / Printed p. 446)
 BG_TRANS_TIE_DIA_SMALL_MM: float = 10.0
@@ -4979,4 +5008,409 @@ def evaluate_tie_anchor_joist_std_hook(
         )
     return _blocked_step(
         gate, raw_inputs=raw_inputs, diagnostics=list(hook_step.diagnostics)
+    )
+
+
+# --- BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 (Clause 9-20-6-3-ب,
+# PDF p. 400 / Printed p. 383)
+def evaluate_seismic_tie_spacing_high(
+    *,
+    section_height_mm: Optional[float] = None,
+    smallest_longitudinal_bar_diameter_mm: Optional[float] = None,
+    longitudinal_yield_strength_mpa: Optional[float] = None,
+    is_bundled: Optional[bool] = None,
+    provided_center_to_center_spacing_mm: Optional[float] = None,
+    jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
+) -> CalculationTraceStep:
+    """Evaluate seismic tie spacing for high-ductility beams (BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001).
+
+    Verified source: Mabhas 9 (1399), Clause 9-20-6-3-ب, PDF p. 400 /
+    Printed p. 383: the centre-to-centre tie spacing in a high-ductility
+    (special) moment frame beam must not exceed the least of:
+
+      1. h / 4            (quarter of the section height),
+      2. 6 * d_b_long     for steels with f_y <= 420 MPa,
+      3. 5 * d_b_long     for steels with f_y = 520 MPa (excluding bundled bars),
+      4. 150 mm.
+
+    Steel grades with 420 < f_y < 520 MPa fall in neither verified
+    yield-stress branch and are deterministically BLOCKED (never
+    interpolated). The four required inputs — section height h_mm,
+    smallest longitudinal bar diameter d_b, longitudinal yield strength
+    f_y_mpa, the is_bundled flag, and the provided centre-to-centre spacing
+    — are REQUIRED typed inputs (never assumed or defaulted). Missing
+    inputs -> BLOCKED; malformed inputs -> INVALID_INPUT; a violated limit
+    -> FAIL; satisfaction -> PASS.
+
+    This rule is executable only under JurisdictionMode.MABHAS_9_COMPLIANCE;
+    the reference (Mostofinejad) jurisdiction returns JURISDICTION_BLOCKED.
+    """
+    rule_id = RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
+    raw_inputs: Dict[str, ScalarInputValue] = {
+        "section_height_mm": section_height_mm,
+        "smallest_longitudinal_bar_diameter_mm": smallest_longitudinal_bar_diameter_mm,
+        "longitudinal_yield_strength_mpa": longitudinal_yield_strength_mpa,
+        "is_bundled": is_bundled,
+        "provided_center_to_center_spacing_mm": provided_center_to_center_spacing_mm,
+    }
+
+    gate = evaluate_rule_gate(rule_id, active_jurisdiction=jurisdiction_mode)
+    if not gate.allowed:
+        return gate.to_blocked_trace_step(normalized_inputs=raw_inputs, unit="mm")
+    rule = gate.rule
+
+    invalid: List[EngineeringDiagnostic] = []
+    missing: List[EngineeringDiagnostic] = []
+    _require_positive(
+        section_height_mm,
+        code="MISSING_SECTION_HEIGHT",
+        field_name="section_height_mm",
+        message=(
+            "The section height h_mm is required for the h/4 seismic "
+            "tie-spacing limit of Clause 9-20-6-3-ب; it is never assumed. "
+            "Missing required input -> BLOCKED."
+        ),
+        rule=rule,
+        missing=missing,
+        invalid=invalid,
+    )
+    _require_positive(
+        smallest_longitudinal_bar_diameter_mm,
+        code="MISSING_SMALLEST_LONGITUDINAL_BAR_DIAMETER",
+        field_name="smallest_longitudinal_bar_diameter_mm",
+        message=(
+            "The smallest longitudinal bar diameter d_b is required for the "
+            "6*d_b / 5*d_b seismic tie-spacing limit of Clause 9-20-6-3-ب; "
+            "it is never assumed. Missing required input -> BLOCKED."
+        ),
+        rule=rule,
+        missing=missing,
+        invalid=invalid,
+    )
+    _require_positive(
+        longitudinal_yield_strength_mpa,
+        code="MISSING_LONGITUDINAL_YIELD_STRENGTH",
+        field_name="longitudinal_yield_strength_mpa",
+        message=(
+            "The longitudinal yield strength f_y is required to select the "
+            "6*db (f_y <= 420 MPa) or 5*db (f_y = 520 MPa) branch of "
+            "Clause 9-20-6-3-ب; it is never assumed. Missing required input "
+            "-> BLOCKED."
+        ),
+        rule=rule,
+        missing=missing,
+        invalid=invalid,
+    )
+    _require_positive(
+        provided_center_to_center_spacing_mm,
+        code="MISSING_PROVIDED_CC_SPACING",
+        field_name="provided_center_to_center_spacing_mm",
+        message=(
+            "The provided centre-to-centre tie spacing is required for the "
+            "Clause 9-20-6-3-ب check; it is never assumed. Missing required "
+            "input -> BLOCKED."
+        ),
+        rule=rule,
+        missing=missing,
+        invalid=invalid,
+    )
+    is_bundled_raw: object = is_bundled
+    if is_bundled_raw is None:
+        missing.append(
+            _missing_input_diagnostic(
+                "MISSING_IS_BUNDLED",
+                (
+                    "Whether the longitudinal bars are bundled is required to "
+                    "select the 5*d_b branch of Clause 9-20-6-3-ب (bundled bars "
+                    "are excluded from the f_y = 520 MPa branch); it is never "
+                    "assumed. Missing required input -> BLOCKED."
+                ),
+                rule=rule,
+                field_name="is_bundled",
+            )
+        )
+    elif not isinstance(is_bundled_raw, bool):
+        invalid.append(
+            EngineeringDiagnostic(
+                code="INVALID_IS_BUNDLED",
+                severity=DiagnosticSeverity.ERROR,
+                message=f"is_bundled must be a bool, got {is_bundled_raw!r}.",
+                rule_id=rule_id,
+                field_name="is_bundled",
+            )
+        )
+    if invalid:
+        return _invalid_step(gate, raw_inputs=raw_inputs, diagnostics=invalid)
+    if missing:
+        return _blocked_step(gate, raw_inputs=raw_inputs, diagnostics=missing)
+    assert section_height_mm is not None
+    assert smallest_longitudinal_bar_diameter_mm is not None
+    assert longitudinal_yield_strength_mpa is not None
+    assert provided_center_to_center_spacing_mm is not None
+    assert isinstance(is_bundled_raw, bool)
+
+    # --- Branch selection on f_y (deterministic, never interpolated) ---
+    if longitudinal_yield_strength_mpa <= BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA:
+        db_factor = BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_LOW_FY
+        fy_branch = "f_y <= 420 MPa (6*d_b)"
+    elif (
+        longitudinal_yield_strength_mpa == BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA
+        and not is_bundled_raw
+    ):
+        db_factor = BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_HIGH_FY
+        fy_branch = "f_y = 520 MPa, not bundled (5*d_b)"
+    elif (
+        longitudinal_yield_strength_mpa == BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA
+        and is_bundled_raw
+    ):
+        return _blocked_step(
+            gate,
+            raw_inputs=raw_inputs,
+            diagnostics=[
+                _missing_input_diagnostic(
+                    "SEISMIC_TIE_H_BUNDLED_520_NOT_SUPPORTED",
+                    (
+                        "BLOCKED: Clause 9-20-6-3-ب applies the 5*d_b limit only "
+                        "to non-bundled longitudinal bars with f_y = 520 MPa; "
+                        "bundled bars at f_y = 520 MPa fall in no verified branch "
+                        "and are never interpolated."
+                    ),
+                    rule=rule,
+                    field_name="is_bundled",
+                    required_verification=(
+                        "Verify a governing branch for bundled 520 MPa longitudinal "
+                        "bars against the primary source before executing."
+                    ),
+                )
+            ],
+        )
+    else:
+        return _blocked_step(
+            gate,
+            raw_inputs=raw_inputs,
+            diagnostics=[
+                _missing_input_diagnostic(
+                    "SEISMIC_TIE_H_FY_IN_VERIFIED_BRANCH_GAP",
+                    (
+                        f"BLOCKED: Clause 9-20-6-3-ب assigns 6*d_b to steels with "
+                        f"f_y <= {BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA} MPa and 5*d_b "
+                        f"to steels with f_y = {BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA} "
+                        f"MPa (non-bundled); a yield strength of "
+                        f"{longitudinal_yield_strength_mpa} MPa lies in the "
+                        f"unverified {BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA} < f_y < "
+                        f"{BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA} MPa gap and is never "
+                        f"interpolated."
+                    ),
+                    rule=rule,
+                    field_name="longitudinal_yield_strength_mpa",
+                    required_verification=(
+                        "Verify a governing branch for f_y between 420 and 520 MPa "
+                        "against the primary source before executing."
+                    ),
+                )
+            ],
+        )
+
+    # --- Limit computation ---
+    limit_h_quarter = section_height_mm / BG_TRANS_SEISMIC_TIE_H_QUARTER_HEIGHT_DIVISOR
+    limit_6or5_db = db_factor * smallest_longitudinal_bar_diameter_mm
+    limit_150 = BG_TRANS_SEISMIC_TIE_H_MAX_SPACING_MM
+    max_allowable_spacing = min(limit_h_quarter, limit_6or5_db, limit_150)
+
+    intermediates: Dict[str, float] = {
+        "section_height_mm": section_height_mm,
+        "smallest_longitudinal_bar_diameter_mm": smallest_longitudinal_bar_diameter_mm,
+        "longitudinal_yield_strength_mpa": longitudinal_yield_strength_mpa,
+        "is_bundled": 1.0 if is_bundled_raw else 0.0,
+        "limit_h_quarter_mm": limit_h_quarter,
+        "limit_db_factor": db_factor,
+        "limit_6or5_db_mm": limit_6or5_db,
+        "limit_150_mm": limit_150,
+        "max_allowable_spacing_mm": max_allowable_spacing,
+    }
+
+    if provided_center_to_center_spacing_mm <= max_allowable_spacing:
+        return _pass_step(
+            gate,
+            raw_inputs=raw_inputs,
+            intermediates=intermediates,
+            final_result=max_allowable_spacing,
+            unit="mm",
+            message=(
+                f"PASS: seismic tie spacing {provided_center_to_center_spacing_mm} "
+                f"mm <= {max_allowable_spacing} mm (min of h/4={limit_h_quarter} mm, "
+                f"{db_factor}*d_b={limit_6or5_db} mm [{fy_branch}], "
+                f"and 150 mm) per Clause 9-20-6-3-ب."
+            ),
+        )
+    diag = EngineeringDiagnostic(
+        code="SEISMIC_TIE_SPACING_HIGH_EXCEEDED",
+        severity=DiagnosticSeverity.ERROR,
+        message=(
+            f"FAIL: seismic tie spacing {provided_center_to_center_spacing_mm} mm "
+            f"exceeds the maximum allowed {max_allowable_spacing} mm per Clause "
+            f"9-20-6-3-ب (min of h/4={limit_h_quarter} mm, "
+            f"{db_factor}*d_b={limit_6or5_db} mm [{fy_branch}], and 150 mm)."
+        ),
+        rule_id=rule_id,
+        field_name="provided_center_to_center_spacing_mm",
+    )
+    return _fail_step(
+        gate,
+        raw_inputs=raw_inputs,
+        intermediates=intermediates,
+        final_result=max_allowable_spacing,
+        unit="mm",
+        diagnostic=diag,
+    )
+
+
+# --- BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 (Clause 9-20-5-3) ---
+def evaluate_seismic_tie_spacing_medium(
+    *,
+    section_height_mm: Optional[float] = None,
+    longitudinal_bar_diameter_mm: Optional[float] = None,
+    tie_diameter_mm: Optional[float] = None,
+    provided_spacing_mm: Optional[float] = None,
+    jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
+) -> CalculationTraceStep:
+    """Evaluate seismic tie spacing for medium-ductility beams.
+
+    Source: Mabhas 9 (1399), Clause 9-20-5-3, Printed p. 373.
+
+    Requirements (all four must be satisfied):
+      1. Tie diameter >= 8 mm  (Clause 9-20-5-3-α)
+      2. Center-to-center spacing <= h/4
+      3. Center-to-center spacing <= 8 × d_b_long
+      4. Center-to-center spacing <= 24 × d_tie
+      5. Center-to-center spacing <= 200 mm
+    """
+    rule_id = RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
+    raw_inputs: Dict[str, ScalarInputValue] = {
+        "section_height_mm": section_height_mm,
+        "longitudinal_bar_diameter_mm": longitudinal_bar_diameter_mm,
+        "tie_diameter_mm": tie_diameter_mm,
+        "provided_spacing_mm": provided_spacing_mm,
+    }
+
+    gate = evaluate_rule_gate(rule_id, active_jurisdiction=jurisdiction_mode)
+    if not gate.allowed:
+        return gate.to_blocked_trace_step(normalized_inputs=raw_inputs, unit="mm")
+    rule = gate.rule
+
+    invalid: List[EngineeringDiagnostic] = []
+    missing: List[EngineeringDiagnostic] = []
+    _require_positive(section_height_mm,
+        code="MISSING_SECTION_HEIGHT",
+        field_name="section_height_mm",
+        message=(
+            "Section height h is required to compute h/4 spacing limit "
+            "per Clause 9-20-5-3; it is never assumed."
+        ),
+        rule=rule, missing=missing, invalid=invalid)
+    _require_positive(longitudinal_bar_diameter_mm,
+        code="MISSING_LONGITUDINAL_BAR_DIAMETER",
+        field_name="longitudinal_bar_diameter_mm",
+        message=(
+            "Longitudinal bar diameter d_b is required for the 8×d_b spacing "
+            "limit per Clause 9-20-5-3; it is never assumed."
+        ),
+        rule=rule, missing=missing, invalid=invalid)
+    _require_positive(tie_diameter_mm,
+        code="MISSING_TIE_DIAMETER",
+        field_name="tie_diameter_mm",
+        message=(
+            "Tie diameter d_tie is required for both the minimum-diameter "
+            "check and the 24×d_tie spacing limit per Clause 9-20-5-3; "
+            "it is never assumed."
+        ),
+        rule=rule, missing=missing, invalid=invalid)
+    _require_positive(provided_spacing_mm,
+        code="MISSING_PROVIDED_SPACING",
+        field_name="provided_spacing_mm",
+        message=(
+            "Provided center-to-center tie spacing is required for the check; "
+            "it is never assumed. Missing required input -> BLOCKED."
+        ),
+        rule=rule, missing=missing, invalid=invalid)
+
+    if invalid:
+        return _invalid_step(gate, raw_inputs=raw_inputs, diagnostics=invalid)
+    if missing:
+        return _blocked_step(gate, raw_inputs=raw_inputs, diagnostics=missing)
+
+    assert section_height_mm is not None
+    assert longitudinal_bar_diameter_mm is not None
+    assert tie_diameter_mm is not None
+    assert provided_spacing_mm is not None
+
+    # Step 1: tie diameter minimum (Clause 9-20-5-3-α)
+    min_tie_dia = BG_TRANS_SEISMIC_TIE_M_MIN_TIE_DIA_MM
+    tie_dia_ok = tie_diameter_mm >= min_tie_dia
+
+    # Step 2-5: spacing limits
+    limit_h_quarter = section_height_mm / BG_TRANS_SEISMIC_TIE_M_QUARTER_HEIGHT_DIVISOR
+    limit_8db = BG_TRANS_SEISMIC_TIE_M_LONG_FACTOR * longitudinal_bar_diameter_mm
+    limit_24tie = BG_TRANS_SEISMIC_TIE_M_TIE_FACTOR * tie_diameter_mm
+    limit_200 = BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM
+    max_allowable = min(limit_h_quarter, limit_8db, limit_24tie, limit_200)
+    spacing_ok = provided_spacing_mm <= max_allowable
+
+    intermediates: Dict[str, float] = {
+        "section_height_mm": section_height_mm,
+        "longitudinal_bar_diameter_mm": longitudinal_bar_diameter_mm,
+        "tie_diameter_mm": tie_diameter_mm,
+        "provided_spacing_mm": provided_spacing_mm,
+        "min_tie_dia_mm": min_tie_dia,
+        "limit_h_quarter_mm": limit_h_quarter,
+        "limit_8db_mm": limit_8db,
+        "limit_24tie_mm": limit_24tie,
+        "limit_200_mm": limit_200,
+        "max_allowable_spacing_mm": max_allowable,
+    }
+
+    if not tie_dia_ok:
+        diag = EngineeringDiagnostic(
+            code="SEISMIC_TIE_DIAMETER_TOO_SMALL",
+            severity=DiagnosticSeverity.ERROR,
+            message=(
+                f"FAIL: tie diameter {tie_diameter_mm} mm is below the "
+                f"minimum 8 mm required by Clause 9-20-5-3-α."
+            ),
+            rule_id=rule_id,
+            field_name="tie_diameter_mm",
+        )
+        return _fail_step(gate, raw_inputs=raw_inputs, intermediates=intermediates,
+                          final_result=None, unit="mm", diagnostic=diag)
+
+    if not spacing_ok:
+        diag = EngineeringDiagnostic(
+            code="SEISMIC_TIE_SPACING_MEDIUM_EXCEEDED",
+            severity=DiagnosticSeverity.ERROR,
+            message=(
+                f"FAIL: provided spacing {provided_spacing_mm} mm exceeds the "
+                f"maximum allowed {max_allowable} mm per Clause 9-20-5-3-β "
+                f"(min of h/4={limit_h_quarter} mm, "
+                f"8*d_b={limit_8db} mm, "
+                f"24*d_tie={limit_24tie} mm, and 200 mm)."
+            ),
+            rule_id=rule_id,
+            field_name="provided_spacing_mm",
+        )
+        return _fail_step(gate, raw_inputs=raw_inputs, intermediates=intermediates,
+                          final_result=max_allowable, unit="mm", diagnostic=diag)
+
+    return _pass_step(
+        gate,
+        raw_inputs=raw_inputs,
+        intermediates=intermediates,
+        final_result=max_allowable,
+        unit="mm",
+        message=(
+            f"PASS: tie spacing {provided_spacing_mm} mm <= {max_allowable} mm "
+            f"(min of h/4={limit_h_quarter} mm, 8*d_b={limit_8db} mm, "
+            f"24*d_tie={limit_24tie} mm, and 200 mm); "
+            f"tie diameter {tie_diameter_mm} mm >= {min_tie_dia} mm, "
+            f"per Clause 9-20-5-3."
+        ),
     )

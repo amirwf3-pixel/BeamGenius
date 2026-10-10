@@ -28,6 +28,7 @@ from beamgenius.registry import (
 
 def test_mabhas9_executable_rules_exact_set() -> None:
     executable_ids = tuple(rule.rule_id for rule in list_mabhas9_executable_rules())
+    assert len(executable_ids) == 66
     assert executable_ids == (
         "BG-FLEX-MIN-001",
         "BG-FLEX-STRESS-BLOCK",
@@ -73,6 +74,8 @@ def test_mabhas9_executable_rules_exact_set() -> None:
         "BG-TRANS-TIE-SHEAR-EXTENT-001",
         "BG-TRANS-CLOSED-TIE-LAP-001",
         "BG-TRANS-TIE-SPACING-001",
+        "BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001",
+        "BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001",
         "BG-TRANS-TIE-DIA-001",
         "BG-TRANS-RECT-TIE-001",
         "BG-TRANS-CIRC-TIE-001",

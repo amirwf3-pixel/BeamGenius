@@ -467,8 +467,8 @@ def test_joist_rule_is_registered_and_executable() -> None:
 
 def test_registry_counts_and_no_duplicates() -> None:
     all_rules = list_all_rules()
-    assert len(all_rules) == 122
-    assert len(list_mabhas9_executable_rules()) == 64
+    assert len(all_rules) == 124
+    assert len(list_mabhas9_executable_rules()) == 66
     assert len(list_blocked_rules()) == 48
     ids = [r.rule_id for r in all_rules]
     assert len(ids) == len(set(ids))

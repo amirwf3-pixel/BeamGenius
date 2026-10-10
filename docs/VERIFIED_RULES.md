@@ -1975,6 +1975,22 @@ Formula / Requirement: (الف) clear spacing ≥ d_agg/3; (ب) centre-to-centre
 Applicability: closed deformed-bar tie spacing. Required Inputs: provided_clear_spacing_mm, provided_center_to_center_spacing_mm, aggregate_size_mm, longitudinal_bar_diameter_mm, transverse_bar_diameter_mm, smallest_member_dimension_mm (missing → BLOCKED; malformed → INVALID_INPUT). Either limit violated → FAIL.
 Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_tie_spacing`.
 
+## BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 — Seismic Tie Spacing for High-Ductility Beams (Clause 9-21-6-3-ب)
+
+Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 400 | Printed 383
+
+Formula / Requirement: in high-ductility (special) moment frame beams per Clause 9-20-6-3-ب, centre-to-centre tie spacing must not exceed the least of: (1) h/4 (one quarter of section height), (2) 6 × d_b_long for steels with f_y ≤ 420 MPa, (3) 5 × d_b_long for steels with f_y = 520 MPa excluding bundled bars, and (4) 150 mm. Steel grades with 420 < f_y < 520 MPa fall in no verified branch → deterministically BLOCKED (never interpolated). Bundled bars at f_y = 520 MPa are also excluded from the 5·d_b branch → BLOCKED.
+Applicability: high-ductility (special) seismic beam transverse reinforcement. Required Inputs: section_height_mm, smallest_longitudinal_bar_diameter_mm, longitudinal_yield_strength_mpa, is_bundled (bool), provided_center_to_center_spacing_mm (missing → BLOCKED; malformed / wrong type → INVALID_INPUT; f_y in gap → BLOCKED; bundled at 520 MPa → BLOCKED; spacing exceeds limit → FAIL). Dependencies: none.
+Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_high`.
+
+## BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 — Seismic Tie Spacing for Medium-Ductility Beams (Clause 9-20-5-3)
+
+Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 373 | Printed 373
+
+Formula / Requirement: in medium-ductility seismic moment frame beams per Clause 9-20-5-3, (الف) the tie diameter must not be less than 8 mm; (ب) centre-to-centre tie spacing must not exceed the least of: (1) h/4 (one quarter of section height h), (2) 8 × d_b (eight times the smallest longitudinal bar diameter), (3) 24 × d_tie (twenty-four times the tie diameter), and (4) 200 mm. The 50 mm first-tie requirement in §9-20-6-3-پ does NOT apply here (it is a high-ductility/special-frame requirement, not medium-ductility).
+Applicability: medium-ductility seismic beam transverse reinforcement. Required Inputs: section_height_mm, longitudinal_bar_diameter_mm, tie_diameter_mm, provided_spacing_mm (missing → BLOCKED; malformed → INVALID_INPUT; tie diameter < 8 mm → FAIL; spacing exceeds limit → FAIL). Dependencies: none.
+Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_medium`.
+
 ## BG-TRANS-TIE-DIA-001 — Minimum Tie Diameter (Clause 9-21-6-2-2)
 
 Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 466 | Printed 446

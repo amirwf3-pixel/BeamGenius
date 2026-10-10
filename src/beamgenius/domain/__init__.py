@@ -13,6 +13,7 @@ from beamgenius.domain.enums import (
     OverallComplianceStatus,
     RuleCategory,
     SectionType,
+    SeismicFrameType,
     SteelGradeClass,
     VerificationStatus,
 )
@@ -67,6 +68,7 @@ __all__ = [
     "RuleReference",
     "ScalarInputValue",
     "SectionType",
+    "SeismicFrameType",
     "SteelGradeClass",
     "StirrupLayout",
     "VerificationStatus",

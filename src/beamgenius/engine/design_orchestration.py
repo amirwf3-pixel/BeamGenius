@@ -28,6 +28,7 @@ from beamgenius.domain.enums import (
     DiagnosticSeverity,
     EvaluationOutcome,
     JurisdictionMode,
+    SeismicFrameType,
 )
 from beamgenius.domain.models import (
     BeamGeometry,
@@ -61,6 +62,8 @@ from beamgenius.engine.shear_mabhas9 import (
 from beamgenius.engine.transverse_reinforcement_mabhas9 import (
     evaluate_tie_diameter,
     evaluate_tie_spacing,
+    evaluate_seismic_tie_spacing_medium,
+    evaluate_seismic_tie_spacing_high,
 )
 from beamgenius.rebar.catalog import (
     RebarCatalogCandidate,
@@ -74,6 +77,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_SHEAR_VC_001,
     RULE_BG_SHEAR_VS_001,
     RULE_BG_SHEAR_VS_MAX_001,
+    RULE_BG_TRANS_TIE_SPACING_001,
 )
 
 
@@ -499,6 +503,129 @@ def _evaluate_shear_design_checks(
     )
 
 
+def evaluate_tie_spacing_by_frame_type(
+    *,
+    seismic_frame_type: Optional[SeismicFrameType] = None,
+    section_height_mm: Optional[float] = None,
+    smallest_longitudinal_bar_diameter_mm: Optional[float] = None,
+    longitudinal_bar_diameter_mm: Optional[float] = None,
+    tie_diameter_mm: Optional[float] = None,
+    provided_clear_spacing_mm: Optional[float] = None,
+    provided_center_to_center_spacing_mm: Optional[float] = None,
+    aggregate_size_mm: Optional[float] = None,
+    transverse_bar_diameter_mm: Optional[float] = None,
+    smallest_member_dimension_mm: Optional[float] = None,
+    longitudinal_yield_strength_mpa: Optional[float] = None,
+    is_bundled: Optional[bool] = None,
+    provided_spacing_mm: Optional[float] = None,
+    jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
+) -> CalculationTraceStep:
+    """Route tie-spacing evaluation to the correct evaluator based on frame type.
+
+    This dispatcher is the single authoritative routing point for tie-spacing
+    rules. It maps ``SeismicFrameType`` to the verified evaluator:
+
+      - ``ORDINARY`` / ``None`` → ``evaluate_tie_spacing`` (Clause 9-21-6-2-1,
+        the general non-seismic rule). When ``seismic_frame_type is None``,
+        the general evaluator is invoked to preserve current behavior; this
+        is temporary migration behavior and does NOT assert that the frame is
+        ordinary.
+      - ``MEDIUM_DUCTILITY`` → ``evaluate_seismic_tie_spacing_medium``
+        (Clause 9-20-5-3).
+      - ``HIGH_DUCTILITY`` → ``evaluate_seismic_tie_spacing_high``
+        (Clause 9-20-6-3-ب).
+
+    Any non-``SeismicFrameType`` runtime value that is not ``None`` is
+    rejected with ``INVALID_INPUT`` (not silently routed to the general
+    evaluator). Because ``SeismicFrameType`` inherits from ``str``, raw
+    strings such as ``"ORDINARY"`` are explicitly rejected rather than
+    silently matching enum members.
+
+    All parameters are forwarded as-is to the selected evaluator; the
+    evaluator's own guard contract (missing input → BLOCKED, malformed →
+    INVALID_INPUT) applies. ``jurisdiction_mode`` is passed through unchanged.
+    """
+    if seismic_frame_type is None:
+        return evaluate_tie_spacing(
+            provided_clear_spacing_mm=provided_clear_spacing_mm,
+            provided_center_to_center_spacing_mm=provided_center_to_center_spacing_mm,
+            aggregate_size_mm=aggregate_size_mm,
+            longitudinal_bar_diameter_mm=longitudinal_bar_diameter_mm,
+            transverse_bar_diameter_mm=transverse_bar_diameter_mm,
+            smallest_member_dimension_mm=smallest_member_dimension_mm,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
+    # Reject any non-None value that is not an actual SeismicFrameType instance.
+    # Because SeismicFrameType inherits from str, a raw string such as "ORDINARY"
+    # would pass a == comparison silently — this guard prevents that.
+    # NOTE: We use type() rather than isinstance() so that the runtime check
+    # also rejects str subclasses, and to avoid mypy narrowing the Optional
+    # parameter type away (which would make this branch appear unreachable).
+    if type(seismic_frame_type) is not SeismicFrameType:
+        rule = RULE_BG_TRANS_TIE_SPACING_001
+        return CalculationTraceStep.from_rule(
+            rule,
+            normalized_inputs={"seismic_frame_type": seismic_frame_type},
+            intermediate_values={},
+            final_result=None,
+            unit="mm",
+            outcome=EvaluationOutcome.INVALID_INPUT,
+            diagnostics=(
+                EngineeringDiagnostic(
+                    code="INVALID_SEISMIC_FRAME_TYPE",
+                    severity=DiagnosticSeverity.ERROR,
+                    message=(
+                        f"seismic_frame_type must be a SeismicFrameType "
+                        f"instance or None, got {type(seismic_frame_type).__name__} "
+                        f"({seismic_frame_type!r})."
+                    ),
+                    rule_id=rule.rule_id,
+                    field_name="seismic_frame_type",
+                ),
+            ),
+            message=(
+                f"INVALID_INPUT: seismic_frame_type has type "
+                f"{type(seismic_frame_type).__name__}, expected SeismicFrameType or None."
+            ),
+        )
+
+    if seismic_frame_type is SeismicFrameType.ORDINARY:
+        return evaluate_tie_spacing(
+            provided_clear_spacing_mm=provided_clear_spacing_mm,
+            provided_center_to_center_spacing_mm=provided_center_to_center_spacing_mm,
+            aggregate_size_mm=aggregate_size_mm,
+            longitudinal_bar_diameter_mm=longitudinal_bar_diameter_mm,
+            transverse_bar_diameter_mm=transverse_bar_diameter_mm,
+            smallest_member_dimension_mm=smallest_member_dimension_mm,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
+    if seismic_frame_type is SeismicFrameType.MEDIUM_DUCTILITY:
+        return evaluate_seismic_tie_spacing_medium(
+            section_height_mm=section_height_mm,
+            longitudinal_bar_diameter_mm=longitudinal_bar_diameter_mm,
+            tie_diameter_mm=tie_diameter_mm,
+            provided_spacing_mm=provided_spacing_mm,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
+    if seismic_frame_type is SeismicFrameType.HIGH_DUCTILITY:
+        return evaluate_seismic_tie_spacing_high(
+            section_height_mm=section_height_mm,
+            smallest_longitudinal_bar_diameter_mm=smallest_longitudinal_bar_diameter_mm,
+            longitudinal_yield_strength_mpa=longitudinal_yield_strength_mpa,
+            is_bundled=is_bundled,
+            provided_center_to_center_spacing_mm=provided_center_to_center_spacing_mm,
+            jurisdiction_mode=jurisdiction_mode,
+        )
+
+    raise ValueError(
+        f"Unsupported seismic_frame_type: {seismic_frame_type!r}. "
+        f"Must be one of {list(SeismicFrameType)} or None."
+    )
+
+
 def _evaluate_continuous_shear_domain(
     geometry: BeamGeometry,
     *,
@@ -526,8 +653,10 @@ def _evaluate_continuous_shear_domain(
 
     # --- Determine longitudinal bar info --------------------------------
     max_long_dia: Optional[float] = None
+    min_long_dia: Optional[float] = None
     if geometry.tension_rebar_groups:
         max_long_dia = max(g.bar_diameter_mm for g in geometry.tension_rebar_groups)
+        min_long_dia = min(g.bar_diameter_mm for g in geometry.tension_rebar_groups)
 
     # --- Call BG-TRANS-TIE-DIA-001 evaluator ----------------------------
     # Pass available inputs; the evaluator will BLOCK if is_bundled or
@@ -553,13 +682,20 @@ def _evaluate_continuous_shear_domain(
     if dia_step.outcome == EvaluationOutcome.PASS and dia_step.final_result is not None:
         transverse_dia = dia_step.final_result
 
-    spacing_step = evaluate_tie_spacing(
+    spacing_step = evaluate_tie_spacing_by_frame_type(
+        seismic_frame_type=geometry.seismic_frame_type,
+        section_height_mm=geometry.h_mm,
+        smallest_longitudinal_bar_diameter_mm=min_long_dia,
+        longitudinal_bar_diameter_mm=max_long_dia,
+        tie_diameter_mm=None,
         provided_clear_spacing_mm=None,
         provided_center_to_center_spacing_mm=None,
         aggregate_size_mm=aggregate_size_mm,
-        longitudinal_bar_diameter_mm=max_long_dia,
         transverse_bar_diameter_mm=transverse_dia,
         smallest_member_dimension_mm=float(smallest_dim) if smallest_dim is not None else None,
+        longitudinal_yield_strength_mpa=None,
+        is_bundled=None,
+        provided_spacing_mm=None,
         jurisdiction_mode=jurisdiction_mode,
     )
     steps.append(spacing_step)

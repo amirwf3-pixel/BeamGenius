@@ -2646,6 +2646,74 @@ RULE_BG_TRANS_TIE_SPACING_001 = RuleReference(
     dependencies=(),
 )
 
+RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001 = RuleReference(
+    rule_id="BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001",
+    title="Seismic Tie Spacing — High-Ductility (Special) Beams",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=400,
+    printed_page=383,
+    clause_or_equation="Clause 9-20-6-3-ب (Printed p. 383 / PDF p. 400)",
+    symbolic_formula=(
+        "s_cc_max = min(h/4, 6*d_b_long (f_y<=420 MPa), "
+        "5*d_b_long (f_y=520 MPa, not bundled), 150 mm); "
+        "s_cc_provided <= s_cc_max -> PASS"
+    ),
+    description=(
+        "Clause 9-20-6-3-ب tie spacing for high-ductility (special) beams: "
+        "centre-to-centre tie spacing must not exceed the least of one-quarter "
+        "the section height h, six times the smallest longitudinal bar diameter "
+        "d_b for steels with f_y <= 420 MPa, five times d_b for steels with "
+        "f_y = 520 MPa (excluding bundled longitudinal bars) and 150 mm. "
+        "The section height h_mm, the smallest longitudinal bar diameter, "
+        "the longitudinal yield strength f_y_mpa, the is_bundled flag, and "
+        "the provided centre-to-centre spacing are REQUIRED typed inputs "
+        "(never assumed). Steel grades between 420 and 520 MPa are outside "
+        "both verified yield-stress branches and deterministically BLOCKED "
+        "(never interpolated). Visually verified from the committed Mabhas 9, "
+        "1399 5th ed. evidence scan phase2f-source-442-472 (footer-confirmed "
+        "Printed p. 383 / PDF p. 400, OCR page-383) @ df8067a, re-read 2026-10-09."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(),
+)
+
+RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001 = RuleReference(
+    rule_id="BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001",
+    title="Seismic Tie Spacing — Medium-Ductility Beams",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=373,
+    printed_page=373,
+    clause_or_equation="Clause 9-20-5-3 (Printed p. 373 / PDF p. 373)",
+    symbolic_formula=(
+        "s_cc_max = min(h/4, 8*d_b_long, 24*d_tie, 200 mm); "
+        "tie_dia >= 8 mm; s_cc_provided <= s_cc_max -> PASS"
+    ),
+    description=(
+        "Clause 9-20-5-3 tie spacing and diameter for medium-ductility seismic "
+        "beams: (الف) tie diameter must not be less than 8 mm; (ب) centre-to-centre "
+        "tie spacing must not exceed the least of one-quarter the section height h, "
+        "eight times the smallest longitudinal bar diameter d_b, twenty-four times "
+        "the tie diameter d_tie, and 200 mm. The section height h_mm, the smallest "
+        "longitudinal bar diameter d_b, the tie diameter d_tie, and the provided "
+        "centre-to-centre spacing are REQUIRED typed inputs (never assumed). "
+        "This rule applies ONLY when the beam is in a medium-ductility moment frame; "
+        "it is not applicable to ordinary or high-ductility (special) frames. "
+        "Visually verified from the committed Mabhas 9, 1399 5th ed. evidence scan "
+        "phase2f-source-442-472 (footer-confirmed Printed p. 373, OCR page-373) "
+        "@ df8067a, re-read 2026-10-09."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(),
+)
+
 RULE_BG_TRANS_TIE_DIA_001 = RuleReference(
     rule_id="BG-TRANS-TIE-DIA-001",
     title="Mabhas 9 Minimum Tie Diameter",
@@ -3663,6 +3731,8 @@ _ALL_RULES_TUPLE: Tuple[RuleReference, ...] = (
     RULE_BG_TRANS_TIE_SHEAR_EXTENT_001,
     RULE_BG_TRANS_CLOSED_TIE_LAP_001,
     RULE_BG_TRANS_TIE_SPACING_001,
+    RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001,
+    RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001,
     RULE_BG_TRANS_TIE_DIA_001,
     RULE_BG_TRANS_RECT_TIE_001,
     RULE_BG_TRANS_CIRC_TIE_001,

@@ -113,6 +113,29 @@ class SteelGradeClass(str, Enum):
     S520 = "S520"
 
 
+class SeismicFrameType(str, Enum):
+    """Ductility classification of a moment frame (Mabhas 9 Chapter 9-20).
+
+    ORDINARY:
+        Low-ductility frame. Clause 9-20-3 governs beam transverse
+        reinforcement; the general Clause 9-21-6-2-1 tie-spacing rule applies
+        with no seismic tightening.
+    MEDIUM_DUCTILITY:
+        Medium-ductility frame. Clause 9-20-5 governs beam transverse
+        reinforcement.
+    HIGH_DUCTILITY:
+        High-ductility (special) frame. Clause 9-20-6 governs beam transverse
+        reinforcement; the tightest tie-spacing limits of §9-20-6-3-ب apply.
+
+    The frame type is a REQUIRED typed input for any seismic beam
+    transverse-reinforcement evaluation; it must never be silently assumed.
+    """
+
+    ORDINARY = "ORDINARY"
+    MEDIUM_DUCTILITY = "MEDIUM_DUCTILITY"
+    HIGH_DUCTILITY = "HIGH_DUCTILITY"
+
+
 class BarCoatingClass(str, Enum):
     """Bar coating classification for the psi_e coating factor (Tables 9-21-3
     / 9-21-5 / 9-21-6).

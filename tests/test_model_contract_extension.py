@@ -226,6 +226,37 @@ class TestNoInventedDefaults:
         assert concrete.concrete_weight_class is None
 
 
+class TestSeismicFrameTypeBackwardCompatibility:
+    """The seismic_frame_type field must default to None and be immutable."""
+
+    def test_default_construction_without_seismic_frame_type(self) -> None:
+        geom = BeamGeometry(bw_mm=300.0, h_mm=500.0, d_effective_mm=440.0)
+        assert geom.seismic_frame_type is None
+
+    def test_explicit_none_is_retained(self) -> None:
+        geom = BeamGeometry(
+            bw_mm=300.0, h_mm=500.0, top_bar_placement=None,
+            seismic_frame_type=None,
+        )
+        assert geom.seismic_frame_type is None
+
+    def test_explicit_enum_is_retained(self) -> None:
+        from beamgenius.domain import SeismicFrameType
+        geom = BeamGeometry(
+            bw_mm=300.0, h_mm=500.0, d_effective_mm=440.0,
+            seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
+        )
+        assert geom.seismic_frame_type is SeismicFrameType.HIGH_DUCTILITY
+
+    def test_immutability(self) -> None:
+        from beamgenius.domain import SeismicFrameType
+        geom = BeamGeometry(
+            bw_mm=300.0, h_mm=500.0, seismic_frame_type=SeismicFrameType.ORDINARY
+        )
+        with pytest.raises(AttributeError):
+            geom.seismic_frame_type = SeismicFrameType.HIGH_DUCTILITY  # type: ignore[misc]
+
+
 class TestBeamGeometryTopBarPlacement:
     """Regression tests for the top_bar_placement field on BeamGeometry."""
 
