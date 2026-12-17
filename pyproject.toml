@@ -10,11 +10,23 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = []
 
+[project.optional-dependencies]
+web = [
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "pydantic>=2.0",
+]
+
 [tool.setuptools.packages.find]
-where = ["src"]
+where = ["src", "."]
+include = ["beamgenius", "beamgenius.*", "webapp", "webapp.*"]
 
 [tool.setuptools.package-data]
 beamgenius = ["py.typed"]
+webapp = ["static/*.html", "static/*.css", "static/*.js", "static/*.png", "static/*.jpg", "static/*.jpeg", "static/*.gif", "static/*.ico", "static/*.svg", "static/*.json", "static/*.txt", "__init__.py"]
+
+[project.scripts]
+bgdesign = "beamgenius.cli:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
