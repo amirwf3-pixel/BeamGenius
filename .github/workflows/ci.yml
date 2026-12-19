@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.14"]
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install pytest mypy build httpx ".[web]"
+
+      - name: JavaScript syntax check
+        run: node --check webapp/static/app.js
+
+      - name: Engine tests
+        run: python -m pytest tests
+
+      - name: Web tests
+        run: python -m pytest tests_web
+
+      - name: Strict typing
+        run: python -m mypy --strict src
+
+      - name: Build wheel and sdist
+        run: python -m build
+
+      - name: Wheel install smoke test
+        run: |
+          python -m venv /tmp/wheel-env
+          /tmp/wheel-env/bin/python -m pip install dist/*.whl
+          /tmp/wheel-env/bin/python -c "import beamgenius, beamgenius.cli, webapp"
+          /tmp/wheel-env/bin/bgdesign --help
+
+      - name: Sdist install and self-contained test smoke
+        run: |
+          python -m venv /tmp/sdist-env
+          /tmp/sdist-env/bin/python -m pip install dist/*.tar.gz
+          /tmp/sdist-env/bin/python -c "import beamgenius, beamgenius.cli, webapp"
+          mkdir -p /tmp/sdist-src
+          tar -xzf dist/*.tar.gz -C /tmp/sdist-src
+          cd /tmp/sdist-src/beamgenius-*/
+          python -m pytest tests -q
