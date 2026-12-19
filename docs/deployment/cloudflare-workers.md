@@ -76,6 +76,9 @@ deploy/cloudflare-workers/ci_validate.sh
 
 1. `uv run pywrangler sync` — resolves `fastapi<0.142` + `beamgenius` for the
    Pyodide platform into `python_modules/` (prints the vendored size).
+1b. `npx wrangler deploy --dry-run` — builds the exact deploy bundle with
+   `python_modules` included and records the `Total Upload` size (no
+   Cloudflare account required).
 2. `uv run pywrangler dev --port 8787` — starts the real workerd + Pyodide
    local runtime in the background.
 3. GET checks: `/`, `/app` (HTML + inline favicon), `/static/styles.css`
@@ -87,6 +90,10 @@ deploy/cloudflare-workers/ci_validate.sh
    `is_finalizable: true`, `construction_readiness: NOT_ESTABLISHED`.
 5. Strict HTTP 422 checks: invalid field type and raw `NaN`, `Infinity`,
    `-Infinity` bodies — every 422 body must parse as strict JSON.
+
+Measurements (vendored size, bundle size, request timings) are emitted as
+`::notice` annotations so they are readable through the Checks API even when
+raw job logs are not accessible.
 
 The same script runs as the `Cloudflare Workers validation` job in GitHub
 Actions (`.github/workflows/ci.yml`) on every push/PR, alongside — not
@@ -167,20 +174,27 @@ Workers **Free** currently documents:
   Local `wrangler dev` does **not** enforce this cap; timings printed by
   `ci_validate.sh` are wall-clock only.
 - 100,000 requests/day, 128 MB memory per isolate.
-- Bundle-size and static-asset quotas are listed on the same page — check the
-  current numbers before launch (the CI log prints the vendored
-  `python_modules/` size and wrangler's `Total Upload` figure for comparison).
+- **Bundle size:** the measured deploy bundle (with `python_modules`) is
+  **11,086 KiB uncompressed / 2,675 KiB gzipped** (`Total Upload` from
+  `wrangler deploy --dry-run`, CI notice), from a 13 MB vendored
+  `python_modules/`. That fits within the historically documented 3 MiB
+  gzipped free-plan script limit — with only ~10 % headroom — so verify the
+  live limits page before launch. Static assets (4 files, ~225 KB) upload
+  separately.
 
 **CPU feasibility verdict:** *not established.* Measured on this repository's
 local CPython 3.11 environment, one `/api/design` request costs ≈ **4.0 ms**
 (engine + report) + ≈ 1.7 ms (JSON serialization of the ~250 KB report) ≈
-**5.8 ms** median server-side. Pyodide execution is typically several times
-slower than CPython, and the free plan allows 10 ms of CPU per request — so
-free-plan execution of design requests is **plausible but unproven, and likely
-marginal**. Do not treat any local or CI timing as proof of production CPU
-compliance; verify on the deployed Worker (e.g. Workers observability/`wrangler
-tail` duration + CPU metrics) before relying on the free plan. A paid Workers
-plan with a higher CPU limit is the safe fallback.
+**5.8 ms** median server-side. In the real workerd + Pyodide local runtime
+(CI), five consecutive fixture requests measured **25.6–54.6 ms wall-clock**
+(cold ~55 ms, warm ~26 ms) — wall-clock, not CPU time, and local dev does not
+enforce the 10 ms free-plan CPU cap. Pyodide execution is typically several
+times slower than CPython and the free plan allows 10 ms of CPU per request —
+so free-plan execution of design requests is **plausible but unproven, and
+likely marginal**. Do not treat any local or CI timing as proof of production
+CPU compliance; verify on the deployed Worker (e.g. Workers
+observability/`wrangler tail` duration + CPU metrics) before relying on the
+free plan. A paid Workers plan with a higher CPU limit is the safe fallback.
 
 ## 8. Known limitations and engineering disclaimers
 
@@ -218,5 +232,7 @@ Engineering release boundaries (unchanged from the V1 documentation):
 | Pydantic request validation | CPython 3.11, local | median 0.01 ms |
 | Response JSON serialization (~250 KB) | CPython 3.11, local | median 1.74 ms |
 | Full request path via adapter harness (simulated ASSETS) | CPython 3.11, local | median **~10.3 ms** wall |
-| workerd + Pyodide end-to-end | CI (`ci_validate.sh`) | see the `Cloudflare Workers validation` job log for per-request wall timings |
+| `/api/design` ×5 (all HTTP 200) | **workerd + Pyodide**, CI (`ci_validate.sh`) | **25.6–54.6 ms wall** (cold 54.6/52.8, warm 26.7/25.6) — wall-clock only, CPU share unknown |
+| Vendored runtime (`python_modules`) | CI sync | **13 MB** |
+| Deploy bundle (`wrangler deploy --dry-run`) | CI | **11,086 KiB / gzip 2,675 KiB** |
 | Deployed Worker CPU | — | **not measured** (no deployment) |
