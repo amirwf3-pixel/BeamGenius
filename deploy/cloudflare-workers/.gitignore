@@ -1,0 +1,8 @@
+# Cloudflare local tooling state — never committed.
+.venv/
+.venv-workers/
+python_modules/
+uv.lock
+pylock.toml
+node_modules/
+.wrangler/

@@ -1,0 +1,22 @@
+[project]
+name = "beamgenius-cloudflare-workers"
+version = "0.1.0"
+description = "Cloudflare Workers deployment adapter for BeamGenius V1 (no engineering logic)"
+requires-python = ">=3.11"
+dependencies = [
+    # fastapi>=0.142 pulls in OpenTelemetry code that does not import on the
+    # Pyodide/Python-Workers runtime (see cloudflare/python-workers-examples
+    # fastapi example: "Restrict fastapi dependency version to less than 0.142").
+    # The local Uvicorn deployment keeps using the root project's [web] extra.
+    "fastapi<0.142",
+    "beamgenius",
+]
+
+[tool.uv.sources]
+beamgenius = { path = "../.." }
+
+[dependency-groups]
+dev = [
+    "workers-py",
+    "workers-runtime-sdk",
+]

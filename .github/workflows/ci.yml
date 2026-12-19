@@ -69,3 +69,32 @@ jobs:
           tar -xzf dist/*.tar.gz -C /tmp/sdist-src
           cd /tmp/sdist-src/beamgenius-*/
           python -m pytest tests -q
+
+  cloudflare:
+    name: Cloudflare Workers validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python 3.14
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+
+      - name: Install uv
+        run: python -m pip install uv
+
+      - name: Adapter logic validation (simulated ASSETS)
+        run: |
+          python -m pip install fastapi httpx
+          python deploy/cloudflare-workers/validate_adapter_local.py
+
+      - name: pywrangler sync, local workerd runtime, endpoint and timing checks
+        run: deploy/cloudflare-workers/ci_validate.sh
