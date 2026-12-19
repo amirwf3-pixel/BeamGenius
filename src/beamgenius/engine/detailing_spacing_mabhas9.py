@@ -5,13 +5,13 @@ Verified production rules (visually verified 2026-10-03 from Mabhas 9,
 
 - ``BG-DETAIL-LONG-SPACING-001``: minimum clear spacing of parallel
   longitudinal bars in one horizontal layer (Clause 9-21-2-1-1,
-  PDF p. 441 / Printed p. 420)
+  PDF p. 440 / Printed p. 420)
 - ``BG-DETAIL-LAYER-SPACING-001``: vertical alignment and minimum clear
   spacing between reinforcement layers (Clause 9-21-2-1-2,
-  PDF p. 441 / Printed p. 420)
+  PDF p. 440 / Printed p. 420)
 - ``BG-DETAIL-COVER-001``: minimum concrete cover over reinforcement under
   normal (non-corrosive) conditions (Clauses 9-4-9-4, 9-4-9-5-1..3 +
-  Table 9-4-6, PDF pp. 92-93 / Printed pp. 71-72)
+  Table 9-4-6, PDF pp. 91-92 / Printed pp. 71-72)
 
 Deterministic contract of every evaluator (in order):
 
@@ -73,16 +73,16 @@ from beamgenius.registry.catalog import (
 from beamgenius.registry.gatekeeper import GatekeeperDecision, evaluate_rule_gate
 
 # Constants tied to BG-DETAIL-LONG-SPACING-001 (Mabhas 9 Clause 9-21-2-1-1,
-# PDF p. 441 / Printed p. 420)
+# PDF p. 440 / Printed p. 420)
 BG_DETAIL_LONG_SPACING_001_MIN_CLEAR_MM: float = 25.0
 BG_DETAIL_LONG_SPACING_001_AGGREGATE_FACTOR: float = 4.0 / 3.0
 
 # Constants tied to BG-DETAIL-LAYER-SPACING-001 (Mabhas 9 Clause 9-21-2-1-2,
-# PDF p. 441 / Printed p. 420)
+# PDF p. 440 / Printed p. 420)
 BG_DETAIL_LAYER_SPACING_001_MIN_CLEAR_MM: float = 25.0
 
 # Constants tied to BG-DETAIL-COVER-001 (Mabhas 9 Clauses 9-4-9-5-1..3 +
-# Table 9-4-6, PDF pp. 92-93 / Printed pp. 71-72)
+# Table 9-4-6, PDF pp. 91-92 / Printed pp. 71-72)
 BG_DETAIL_COVER_001_PERMANENT_EARTH_MM: float = 75.0
 BG_DETAIL_COVER_001_WEATHER_DB_18_TO_58_MM: float = 50.0
 BG_DETAIL_COVER_001_WEATHER_DB_LE_16_MM: float = 40.0
@@ -196,7 +196,7 @@ def evaluate_longitudinal_bar_clear_spacing(
 ) -> CalculationTraceStep:
     """Evaluate Mabhas 9 minimum clear bar spacing (BG-DETAIL-LONG-SPACING-001).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-2-1-1, PDF p. 441 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-2-1-1, PDF p. 440 /
     Printed p. 420:
 
         s_clear >= max(25 mm, db_max, (4/3) * d_agg)
@@ -462,7 +462,7 @@ def evaluate_longitudinal_layer_spacing(
 ) -> CalculationTraceStep:
     """Evaluate Mabhas 9 multi-layer vertical clear spacing (BG-DETAIL-LAYER-SPACING-001).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-2-1-2, PDF p. 441 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-2-1-2, PDF p. 440 /
     Printed p. 420: for parallel bars placed in SEVERAL horizontal layers,
     (i) the bars of each upper layer must be placed directly above the bars
     of the layer below (vertical alignment), and (ii) the clear distance
@@ -734,7 +734,7 @@ def evaluate_beam_cover(
     """Evaluate Mabhas 9 minimum concrete cover (BG-DETAIL-COVER-001).
 
     Verified source: Mabhas 9 (1399), Clauses 9-4-9-4, 9-4-9-5, 9-4-9-5-1..3
-    and Table 9-4-6, PDF pp. 92-93 / Printed pp. 71-72 (normal, non-corrosive
+    and Table 9-4-6, PDF pp. 91-92 / Printed pp. 71-72 (normal, non-corrosive
     conditions). Table 9-4-6 rows:
 
     - Permanent contact with earth (cast against earth), all members/all bars:

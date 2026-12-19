@@ -335,9 +335,9 @@ def test_closed_tie_lap_missing_blocked() -> None:
 def test_tie_spacing_limits_are_min_of_16db_48db_and_member_dim() -> None:
     # 16*db_long = 320, 48*db_trans = 480, smallest dim = 300 -> limit 300
     step = evaluate_tie_spacing(
-        provided_clear_spacing_mm=10.0,
+        provided_clear_spacing_mm=30.0,
         provided_center_to_center_spacing_mm=300.0,
-        aggregate_size_mm=20.0,  # d_agg/3 = 6.667
+        aggregate_size_mm=20.0,  # (4/3)*d_agg = 26.667
         longitudinal_bar_diameter_mm=20.0,
         transverse_bar_diameter_mm=10.0,
         smallest_member_dimension_mm=300.0,
@@ -346,7 +346,7 @@ def test_tie_spacing_limits_are_min_of_16db_48db_and_member_dim() -> None:
     assert step.final_result == pytest.approx(300.0)
     # c-c just over -> FAIL
     fail = evaluate_tie_spacing(
-        provided_clear_spacing_mm=10.0,
+        provided_clear_spacing_mm=30.0,
         provided_center_to_center_spacing_mm=301.0,
         aggregate_size_mm=20.0,
         longitudinal_bar_diameter_mm=20.0,
@@ -357,9 +357,12 @@ def test_tie_spacing_limits_are_min_of_16db_48db_and_member_dim() -> None:
     assert fail.diagnostics[0].code == "TIE_SPACING_LIMIT_VIOLATED"
 
 
-def test_tie_spacing_clear_below_aggregate_third_fails() -> None:
+def test_tie_spacing_clear_below_aggregate_factor_fails() -> None:
+    # Clause 9-21-6-2-1(الف) prints «۱/۳۳ برابر حداکثر قطر اسمی سنگ دانه»:
+    # the Persian DECIMAL 1.33 times d_agg, NOT "one third". With d_agg = 20
+    # the required clear spacing is (4/3)*20 = 26.667 mm.
     step = evaluate_tie_spacing(
-        provided_clear_spacing_mm=5.0,  # < d_agg/3 = 6.667
+        provided_clear_spacing_mm=5.0,  # < (4/3)*d_agg = 26.667
         provided_center_to_center_spacing_mm=200.0,
         aggregate_size_mm=20.0,
         longitudinal_bar_diameter_mm=20.0,
@@ -367,12 +370,13 @@ def test_tie_spacing_clear_below_aggregate_third_fails() -> None:
         smallest_member_dimension_mm=300.0,
     )
     assert step.outcome is EvaluationOutcome.FAIL
+    assert step.diagnostics[0].code == "TIE_SPACING_LIMIT_VIOLATED"
 
 
 def test_tie_spacing_governed_by_16db() -> None:
     # smallest dim large; 16*db_long = 16*25 = 400 governs (< 48*10 = 480)
     step = evaluate_tie_spacing(
-        provided_clear_spacing_mm=10.0,
+        provided_clear_spacing_mm=30.0,
         provided_center_to_center_spacing_mm=400.0,
         aggregate_size_mm=20.0,
         longitudinal_bar_diameter_mm=25.0,
@@ -516,30 +520,46 @@ def test_circular_tie_missing_blocked() -> None:
 # BG-TRANS-SPIRAL-SPACING-001 — Clause 9-21-6-3-1
 # ============================================================================
 
-def test_spiral_spacing_clear_is_max_of_third_agg_and_25() -> None:
-    # d_agg = 75 -> d_agg/3 = 25 -> min clear = max(25, 25) = 25; pitch 75 -> PASS
+def test_spiral_spacing_clear_is_max_of_aggregate_factor_and_25() -> None:
+    # Clause 9-21-6-3-1(الف) prints «حداقل ۱/۳۳ برابر اندازه‌ی بزرگ‌ترین
+    # سنگ‌دانه و ۲۵ میلی‌متر»: the Persian DECIMAL 1.33 times d_agg, NOT
+    # "one third". d_agg = 75 -> (4/3)*75 = 100 mm governs over the 25 mm
+    # floor; pitch 75 -> PASS.
     step = evaluate_spiral_spacing(
-        provided_clear_spacing_mm=25.0, provided_pitch_mm=75.0, aggregate_size_mm=75.0
+        provided_clear_spacing_mm=100.0, provided_pitch_mm=75.0, aggregate_size_mm=75.0
     )
     assert step.outcome is EvaluationOutcome.PASS
-    assert step.intermediate_values["min_clear_required_mm"] == pytest.approx(25.0)
+    assert step.intermediate_values["min_clear_required_mm"] == pytest.approx(100.0)
     # pitch just over -> FAIL
     fail = evaluate_spiral_spacing(
-        provided_clear_spacing_mm=25.0, provided_pitch_mm=76.0, aggregate_size_mm=75.0
+        provided_clear_spacing_mm=100.0, provided_pitch_mm=76.0, aggregate_size_mm=75.0
     )
     assert fail.outcome is EvaluationOutcome.FAIL
     assert fail.diagnostics[0].code == "SPIRAL_SPACING_LIMIT_VIOLATED"
 
 
-def test_spiral_spacing_clear_governed_by_third_aggregate_above_25() -> None:
-    # d_agg = 90 -> d_agg/3 = 30 governs over the 25 mm floor
+def test_spiral_spacing_clear_governed_by_25mm_floor_for_small_aggregate() -> None:
+    # d_agg = 18 -> (4/3)*18 = 24 mm < 25 mm floor -> the 25 mm floor governs
     step = evaluate_spiral_spacing(
-        provided_clear_spacing_mm=30.0, provided_pitch_mm=60.0, aggregate_size_mm=90.0
+        provided_clear_spacing_mm=25.0, provided_pitch_mm=60.0, aggregate_size_mm=18.0
     )
     assert step.outcome is EvaluationOutcome.PASS
-    assert step.intermediate_values["min_clear_required_mm"] == pytest.approx(30.0)
+    assert step.intermediate_values["min_clear_required_mm"] == pytest.approx(25.0)
     fail = evaluate_spiral_spacing(
-        provided_clear_spacing_mm=29.0, provided_pitch_mm=60.0, aggregate_size_mm=90.0
+        provided_clear_spacing_mm=24.0, provided_pitch_mm=60.0, aggregate_size_mm=18.0
+    )
+    assert fail.outcome is EvaluationOutcome.FAIL
+
+
+def test_spiral_spacing_clear_governed_by_aggregate_factor_above_25() -> None:
+    # d_agg = 90 -> (4/3)*90 = 120 mm governs over the 25 mm floor
+    step = evaluate_spiral_spacing(
+        provided_clear_spacing_mm=120.0, provided_pitch_mm=60.0, aggregate_size_mm=90.0
+    )
+    assert step.outcome is EvaluationOutcome.PASS
+    assert step.intermediate_values["min_clear_required_mm"] == pytest.approx(120.0)
+    fail = evaluate_spiral_spacing(
+        provided_clear_spacing_mm=119.0, provided_pitch_mm=60.0, aggregate_size_mm=90.0
     )
     assert fail.outcome is EvaluationOutcome.FAIL
 

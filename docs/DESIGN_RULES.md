@@ -62,7 +62,7 @@ If an engineering method or interpretation from the reference conflicts with an 
 
 Status: CODE\_RULE
 
-Source: Mabhas 9, file page 220, printed page 199
+Source: Mabhas 9, file page 220, printed page 200
 
 
 
@@ -178,7 +178,7 @@ Source: Mabhas 9 (1399), PDF pages 12–13, 41, printed pages 103–104, 132, Cl
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-SHEAR-PHI-001`)
 
-Source: Mabhas 9 (1399), PDF pages 128, 130–131, 133, 140 (design excerpt pp. 16, 18–19, 21, 28), printed pages 107, 109–110, 112, 119, Clauses 9-7-4-1, Table 9-7-2 (Row 2), 9-7-4-5, 9-8-1-4 Eq. (9-8-1-ب), 9-8-4-1-1, 9-8-4-1-2 Eq. (9-8-8)
+Source: Mabhas 9 (1399), PDF pages 128, 130–131, 133, 140 (design excerpt pp. 16, 18–19, 21, 28), printed pages 108, 110–111, 113, 120, Clauses 9-7-4-1, Table 9-7-2 (Row 2), 9-7-4-5, 9-8-1-4 Eq. (9-8-1-ب), 9-8-4-1-1, 9-8-4-1-2 Eq. (9-8-8)
 
 
 
@@ -196,7 +196,7 @@ Source: Mabhas 9 (1399), PDF pages 128, 130–131, 133, 140 (design excerpt pp. 
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-SHEAR-VC-001`)
 
-Source: Mabhas 9 (1399), PDF pages 76–77, 140–142 (design excerpt pp. 28–30), printed pages 55–56, 119–121, Clauses 9-8-4-4-1 through 9-8-4-4-5, Eqs. (9-8-12-الف), (9-8-12-ب), (9-8-13), (9-8-14), 9-8-4-2-2, 9-3-2-2, Tables 9-3-1 & 9-3-2
+Source: Mabhas 9 (1399), PDF pages 76–77, 140–142 (design excerpt pp. 28–30), printed pages 56–57, 120–122, Clauses 9-8-4-4-1 through 9-8-4-4-5, Eqs. (9-8-12-الف), (9-8-12-ب), (9-8-13), (9-8-14), 9-8-4-2-2, 9-3-2-2, Tables 9-3-1 & 9-3-2
 
 
 
@@ -224,7 +224,7 @@ Source: Mabhas 9 (1399), PDF pages 76–77, 140–142 (design excerpt pp. 28–3
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-SHEAR-VS-001`)
 
-Source: Mabhas 9 (1399), PDF pages 89–90, 140, 142–144 (design excerpt pp. 28, 30–32), printed pages 68–69, 119, 121–123, Clauses 9-8-4-2-3, 9-4-8-5, Table 9-4-4, 9-8-4-5-1 Eq. (9-8-15), 9-8-4-5-3 Eq. (9-8-16), 9-8-4-5-4 Eq. (9-8-17)
+Source: Mabhas 9 (1399), PDF pages 89–90, 140, 142–144 (design excerpt pp. 28, 30–32), printed pages 69–70, 120, 122–124, Clauses 9-8-4-2-3, 9-4-8-5, Table 9-4-4, 9-8-4-5-1 Eq. (9-8-15), 9-8-4-5-3 Eq. (9-8-16), 9-8-4-5-4 Eq. (9-8-17)
 
 
 
@@ -242,7 +242,7 @@ Source: Mabhas 9 (1399), PDF pages 89–90, 140, 142–144 (design excerpt pp. 2
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-SHEAR-VS-MAX-001`)
 
-Source: Mabhas 9 (1399), PDF page 140 (design excerpt p. 28), printed page 119, Clause 9-8-4-1-3, Eq. (9-8-9)
+Source: Mabhas 9 (1399), PDF page 137 (design excerpt p. 28), printed page 117, Clause 9-8-4-1-3, Eq. (9-8-9)
 
 
 
@@ -364,7 +364,7 @@ Implemented in Phase 2D: `beamgenius.engine.detailing_mabhas9.evaluate_compressi
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-DETAIL-LONG-SPACING-001`)
 
-Source: Mabhas 9 (1399, 5th ed.), PDF page 441, printed page 420, Clause 9-21-2-1-1 (source-page capture visually verified 2026-10-03)
+Source: Mabhas 9 (1399, 5th ed.), PDF page 440, printed page 420, Clause 9-21-2-1-1 (source-page capture visually verified 2026-10-03)
 
 
 
@@ -392,7 +392,7 @@ Implemented in Phase 2E Stage B: `beamgenius.engine.detailing_spacing_mabhas9.ev
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-DETAIL-LAYER-SPACING-001`)
 
-Source: Mabhas 9 (1399, 5th ed.), PDF page 441, printed page 420, Clause 9-21-2-1-2 (source-page capture visually verified 2026-10-03)
+Source: Mabhas 9 (1399, 5th ed.), PDF page 440, printed page 420, Clause 9-21-2-1-2 (source-page capture visually verified 2026-10-03)
 
 
 
@@ -408,7 +408,7 @@ Implemented in Phase 2E Stage B: `beamgenius.engine.detailing_spacing_mabhas9.ev
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-DETAIL-COVER-001`)
 
-Source: Mabhas 9 (1399, 5th ed.), PDF pages 92–93, printed pages 71–72, Clauses 9-4-9-4, 9-4-9-5-1..3 + Table 9-4-6 (source-page captures visually verified 2026-10-03)
+Source: Mabhas 9 (1399, 5th ed.), PDF pages 91–92, printed pages 71–72, Clauses 9-4-9-4, 9-4-9-5-1..3 + Table 9-4-6 (source-page captures visually verified 2026-10-03)
 
 
 
@@ -499,7 +499,7 @@ Source: Mabhas 9, file page 225, Clause 9-11-6-3-2 (OCR token: 2-3-6-11-9)
 
 Status: CODE\_RULE (VERIFIED in `docs/VERIFIED_RULES.md` as `BG-DETAIL-BUNDLE-001` .. `BG-DETAIL-BUNDLE-008`)
 
-Source: Mabhas 9 (1399, 5th ed.), PDF pages 462–463, printed pages 441–442, Clauses 9-21-5-1..8 (source-page captures visually verified 2026-10-03, re-confirmed 2026-10-05; page footers ۴۴۱ and ۴۴۲)
+Source: Mabhas 9 (1399, 5th ed.), PDF pages 461–462, printed pages 441–442, Clauses 9-21-5-1..8 (source-page captures visually verified 2026-10-03, re-confirmed 2026-10-05; page footers ۴۴۱ and ۴۴۲)
 
 
 
@@ -515,6 +515,97 @@ Source: Mabhas 9 (1399, 5th ed.), PDF pages 462–463, printed pages 441–442, 
 
 
 Implemented in Phase 2F Stage B: `beamgenius.engine.detailing_bundle_mabhas9` evaluators (registry `execution_allowed=True`; dispatched by `run_mabhas9_beam_check`; appended by `run_mabhas9_beam_detailing_workflow` when `bundle_n_bars` is supplied). Every physical fact is a REQUIRED typed input, never assumed (missing → `BLOCKED`; malformed → `INVALID_INPUT`); a single bar is `NOT_APPLICABLE`; n > 4 is owned by rule 001 (satellite rules defer → NOT_APPLICABLE). The single-bar development length of Clause 9-21-3 and the lap rules of Clause 9-21-4 are NOT computed (unverified dependencies): rules 007/008 apply only the verified bundle multipliers to a caller-provided verified ld and stay `BLOCKED` (`MISSING_SINGLE_BAR_DEVELOPMENT_LENGTH`) when it is missing. Mixed-diameter bundles stay `BLOCKED` (`UNSUPPORTED_CONFIGURATION`) under rule 006. Integrating the now-VERIFIED equivalent diameter into the bundled branches of the Phase 2E spacing/layer/cover rules is a separate pending stage (`UNVERIFIED_BUNDLE_RULE` unchanged there).
+
+
+
+## Project Rules
+
+Project rules are **not** code requirements and **not** universal rules of the
+primary engineering reference. They record decisions that belong to this
+project's software, which no Mabhas 9 clause and no general statement of
+Mostofinejad prescribes. Where a project rule and a code rule appear to
+conflict, **Mabhas 9 governs** and the project rule yields.
+
+### BG-PROJ-SEL-001 — Candidate Selection (Reinforcement Arrangement Ranking)
+
+Status: PROJECT\_RULE (approved 2026-10-21; authority: `docs/OPTIMIZATION_SPEC.md`)
+
+Source: project-level software-design decision of the BeamGenius technical
+owner, informed by Dr. Davoud Mostofinejad, *Reinforced Concrete Structures,
+Vol. 1*, worked Examples 5-5 and 5-6 (printed pp. 201–205) and the local
+transcriptions `references/mostofinejad/…/فصل 5/transcriptions/5-5.txt` and
+`5-6.txt`. **No Mabhas 9 clause specifies a minimum bar count, a maximum
+excess area, a diameter preference, a capacity-margin preference or any
+comparable tie-breaker**, and the reference presents no general ranking
+objective; it demonstrates a practice in its worked examples only.
+
+Implemented in: `beamgenius.engine.design_orchestration`
+(`_candidate_ranking_key`, `_candidate_recommendation_block_reason`,
+`_build_selection_rationale`; policy id `CANDIDATE_SELECTION_POLICY_ID`).
+Executable form: `tests/test_candidate_selection_approved_policy.py`.
+
+**Mandatory constraints (gates — never relaxed by the ranking):**
+
+- M1 longitudinal clear spacing ≥ max(25 mm, d_b,max, 4/3·d_agg) - `BG-DETAIL-LONG-SPACING-001` (Clause 9-21-2-1-1)
+- M2 concrete cover ≥ the Table 9-4-6 value - `BG-DETAIL-COVER-001` (Clause 9-4-9-4/5)
+- M3 φ·M_n ≥ M_u **and** ε_t ≥ ε_ty + 0.003 - `BG-FLEX-RECT-SINGLY-001` (Clauses 9-8-1-4, 9-11-2-3)
+- M4 minimum flexural reinforcement: A_s,provided ≥ A_s,min at the **candidate's own effective depth** (waiver: A_s,provided ≥ 4/3·A_s,req ⇒ EXEMPT) - `BG-FLEX-MIN-001` (Clauses 9-11-5-1-1 / 9-11-5-1-2, waiver 9-11-5-1-3)
+- M5 unrestrained longitudinal bar spacing ≤ 150 mm - `BG-TRANS-RECT-TIE-001` (Clause 9-21-6-2-4-ب)
+- M6 the forward capacity verification uses the candidate-specific effective depth and the actual provided steel area of that candidate
+- M7 a candidate that fails a mandatory check is never recommended
+- M8 a bounded search is never presented as an exhaustive one; a search that finds nothing reports the bounds it used
+- M9 an arrangement whose anchorage the model cannot verify is not recommended. **The gate is implemented (2026-10-21):** it withholds the arrangements whose geometry the engine cannot model — a layout that spans more than one bar layer, whose development length is verified for a single horizontal layer only. It does **not** withhold an arrangement for an *unverified* development length (for instance a missing steel grade), because that would suppress every ordinary flexural recommendation; such an arrangement may remain a **provisional** flexural recommendation, which the report states next to it (`recommendation_status`), and `is_finalizable` stays `False`. A mixed-diameter layout is verifiable since 2026-10-21: its development length is computed layout by layout, with a conservative order-independent group bound for `c_b`. **Reachability (2026-10-23):** the catalog enumerator emits **single-layer** candidates only, so in this release no multi-layer candidate reaches the gate and the gate is not an active selection-stage withholding mechanism; the multi-layer *rejection* a caller sees comes from the mandatory checks themselves. The gate itself remains functional for any multi-layer arrangement offered to it. See `OPTIMIZATION_SPEC.md` §4.3.
+
+
+**Selection preferences (lexicographic, applied only to the candidates that
+pass M1–M5 and M9):**
+
+1. smallest excess steel area over the required area
+2. fewest bars
+3. largest candidate-specific capacity margin (φ·M_n at the candidate's own effective depth, minus M_u)
+4. single bar diameter
+5. fewest diameter groups, then fewest layers
+6. the group tuple (final deterministic tie-break)
+
+**Trade-off resolved by rule 2:** at equal steel area the fewer-bars rule
+trades verified capacity margin for construction ease, because fewer and
+larger bars place the tension centroid further from the compression face and
+therefore give a smaller effective depth. The trade never affects compliance
+(every ranked arrangement has already passed M3 at its own effective depth),
+and the traded margin is reported with the recommendation.
+
+**Explicit non-claims:** the policy optimises steel area only — no monetary
+cost model exists, so no cost claim is made; it does not claim that a
+recommended arrangement is constructible (`constructability_verified` is
+permanently `False`); it does not claim exhaustiveness (the candidate space is
+bounded by `min_bars`, `max_bars`, `max_excess_ratio` and the standard
+diameter list, and the bounds are reported with every recommendation); it
+does not prohibit mixed-diameter arrangements (rule 4 is a preference applied
+when the engineering outcomes are otherwise comparable, not a categorical
+prohibition); it does not claim that a recommended arrangement is a finalized
+or buildable design (the recommendation's status is reported explicitly, and
+it is `PROVISIONAL` whenever a required condition is unresolved); it does not
+constrain the absolute capacity reserve of the recommendation (no criterion of
+the policy does, and none is invented — see `docs/OPTIMIZATION_SPEC.md` §4.2).
+
+**Search-bound decision (approved 2026-10-21):** `max_bars = 8` is **kept**
+as the default production search bound, together with `min_bars = 2`,
+`max_excess_ratio = 0.50` and the 13 Iranian standard diameters 10–40 mm. The
+bound is a **project-level practical-search preference, not a code
+requirement** — no Mabhas 9 clause limits the longitudinal bars in a layer to
+eight. The default search is **not** exhaustive and is never described as
+exhaustive; the `CANDIDATE_SEARCH_BOUNDED_NO_COMPLIANT_CANDIDATE` diagnostic
+is preserved and names the binding bound and the arrangements that were not
+evaluated; an **explicitly requested broader diagnostic search** remains
+available to the caller through the documented `max_bars` /
+`max_excess_ratio` inputs; and the effect of the bound on the recommendation
+is quantified with every recommendation
+(`selection_rationale.bounds_sensitivity`). The production default and the
+ranking hierarchy are unchanged by this decision. The full rationale — the
+measured bound sensitivity (the recommendation changes in 8.2 % of the swept
+designs) and the steel-area / bar-count / congestion / constructibility
+trade-off it resolves in favour of constructibility — is recorded in
+`docs/OPTIMIZATION_SPEC.md` §5.1–§5.3.
 
 
 
@@ -536,11 +627,11 @@ The following shall NOT be implemented as executable engineering rules until sou
 
 - Clause 9-11-6-6-2 non-perimeter beam structural integrity reinforcement
 
-- Clause 9-11-6-2-4 (OCR 4-2-6-11-9) exact flexural bar extension equation
+- Clause 9-11-6-2-4 (OCR 4-2-6-11-9) exact flexural bar extension equation: **PROMOTED & IMPLEMENTED 2026-10-19** as `BG-FLEX-EXT-001` (Clause 9-11-6-2-4, PDF p. 224 / printed p. 204, `l_ext ≥ l_d`; see `docs/VERIFIED_RULES.md`). The legacy `BG-FLEX-EXT-PENDING` sentinel remains blocked and untouched.
 
 - Clause 9-11-6-2-5 (OCR 5-2-6-11-9) cutoff conditions
 
-- Development-length and anchorage equations of Mabhas 9 Clause 9-21-3 (supersedes the former OCR token `Clause 2-3-6-9` placeholder): **PROMOTED & IMPLEMENTED 2026-10-05 (Phase 2F Stage C)** as `BG-DEV-LENGTH-TENSION-001` / `BG-DEV-LENGTH-TENSION-TABLE-001` / `BG-DEV-LENGTH-HOOKED-001` / `BG-DEV-LENGTH-HEADED-001` / `BG-DEV-MECH-ANCHOR-001` / `BG-DEV-WIRE-DEFORMED-001` / `BG-DEV-WIRE-PLAIN-001` / `BG-DEV-LENGTH-COMPRESSION-001` (registry `execution_allowed=True`; see `docs/VERIFIED_RULES.md` and matrix §4C; the compression wire-tie ψ_r branch stays `VERIFY_PENDING` by design). Still pending: lap-splice equations (Clause 9-21-4 — `VERIFIED_SOURCE_ONLY`, footer-verified PDF pp. 456–461 / printed pp. 436–441 in Phase 2F Stage D 2026-10-05 per matrix §4D; still **not executable**, `9-21-4-4-1-ب` disjunct semantics `VERIFY_PENDING`), negative bar extension, skin reinforcement, flexural bar extension (`9-11-6-2-4`) and cutoff (`9-11-6-2-5`)
+- Development-length and anchorage equations of Mabhas 9 Clause 9-21-3 (supersedes the former OCR token `Clause 2-3-6-9` placeholder): **PROMOTED & IMPLEMENTED 2026-10-05 (Phase 2F Stage C)** as `BG-DEV-LENGTH-TENSION-001` / `BG-DEV-LENGTH-TENSION-TABLE-001` / `BG-DEV-LENGTH-HOOKED-001` / `BG-DEV-LENGTH-HEADED-001` / `BG-DEV-MECH-ANCHOR-001` / `BG-DEV-WIRE-DEFORMED-001` / `BG-DEV-WIRE-PLAIN-001` / `BG-DEV-LENGTH-COMPRESSION-001` (registry `execution_allowed=True`; see `docs/VERIFIED_RULES.md` and matrix §4C; the compression wire-tie ψ_r branch stays `VERIFY_PENDING` by design). Still pending: lap-splice equations (Clause 9-21-4 — `VERIFIED_SOURCE_ONLY`, footer-verified PDF pp. 456–461 / printed pp. 436–441 in Phase 2F Stage D 2026-10-05 per matrix §4D; still **not executable**, `9-21-4-4-1-ب` disjunct semantics `VERIFY_PENDING`), negative bar extension, skin reinforcement, and cutoff (`9-11-6-2-5`) — note the flexural bar extension clause (`9-11-6-2-4`) was promoted separately as `BG-FLEX-EXT-001` on 2026-10-19
 
 - Transverse reinforcement / confinement detailing of Mabhas 9 Clause 9-21-6 (§9-21-6-1 خاموت‌ها, §9-21-6-2 تنگ‌ها, §9-21-6-3 دورپیچ‌ها, §9-21-6-4 دورگیر): **PROMOTED & IMPLEMENTED 2026-10-06 (Phase 2F Stage G)** for the fully-verified, dependency-free parts as `BG-TRANS-TIE-SHEAR-EXTENT-001` (9-21-6-1-1), `BG-TRANS-CLOSED-TIE-LAP-001` (9-21-6-1-8), `BG-TRANS-TIE-SPACING-001` (9-21-6-2-1), `BG-TRANS-TIE-DIA-001` (9-21-6-2-2), `BG-TRANS-RECT-TIE-001` (9-21-6-2-4-ب), `BG-TRANS-CIRC-TIE-001` (9-21-6-2-5-الف), `BG-TRANS-SPIRAL-SPACING-001` (9-21-6-3-1), `BG-TRANS-SPIRAL-DIA-001` (9-21-6-3-2), `BG-TRANS-SPIRAL-RATIO-001` (9-21-6-3-3 / Eq. 9-21-8), `BG-TRANS-SPIRAL-ANCHOR-001` (9-21-6-3-4), `BG-TRANS-SPIRAL-LAP-001` (9-21-6-3-6 / Table 9-21-7) — registry `execution_allowed=True`; see `docs/VERIFIED_RULES.md` and matrix §4G. Still BLOCKED (registered `execution_allowed=False`, `status=VERIFY_PENDING`): `BG-TRANS-TIE-ANCHOR-PENDING` (9-21-6-1-3 f_y 280 MPa / d_b boundary ambiguity), `BG-TRANS-WIRE-TIE-PENDING` (9-21-6-1-4/-1-5 welded-wire positioning), `BG-TRANS-TORSION-TIE-PENDING` (9-21-6-1-6/-1-7/-2-7 hook geometry), `BG-TRANS-WIRE-SUBST-PENDING` (9-21-6-2-3 → Clause 9-4-8, out of window), `BG-TRANS-SPIRAL-SPLICE-SEL-PENDING` (9-21-6-3-5 → Clause 9-21-4-7, blocked via NBC Chapter 10), `BG-TRANS-DORGIR-PENDING` (9-21-6-4 seismic hook). Note §9-21-6-2-2 (10 mm for db ≤ 32 mm / 12 mm for db ≥ 34 mm or bundles; 32 < db < 34 mm → BLOCKED) is distinct from the already-executable beam transverse-reinforcement-diameter rule `BG-DETAIL-TRANS-DIA-001` (Clause 9-11-6-5-11, 32/36 mm boundary)
 
@@ -548,7 +639,13 @@ The following shall NOT be implemented as executable engineering rules until sou
 
 - Skin reinforcement spacing
 
-- Bent-bar anchorage length
+- Bent-bar anchorage length — **PARTLY CLOSED 2026-10-23:** Clause 9-11-6-3-3
+  (support anchorage of positive flexural bars) is `VERIFIED` and implemented as
+  `BG-ANCH-SUPPORT-001`; the official errata item 20 resolved the printed
+  comparison direction. Still pending: the point-of-inflection branch of the
+  same clause, and the standard-hook development length `l_dh`
+  (`BG-BENT-ANCHOR-PENDING`, a different subject). See
+  `docs/VERIFIED_RULES.md`.
 
 - Remaining torsion rules
 

@@ -110,7 +110,7 @@ def test_flexure_min_pass_fail_and_trace_metadata() -> None:
     assert step_pass.final_result == pytest.approx(expected_as_min)
     assert step_pass.rule_id == "BG-FLEX-MIN-001"
     assert step_pass.pdf_page == 220
-    assert step_pass.printed_page == 199
+    assert step_pass.printed_page == 200
     assert step_pass.verification_status == VerificationStatus.VERIFIED
     assert step_pass.unit == "mm^2"
 
@@ -274,7 +274,7 @@ def test_mabhas9_stress_block_boundaries_beta1_and_alpha0() -> None:
         )
         assert step_low.outcome == EvaluationOutcome.COMPUTED
         assert step_low.rule_id == "BG-FLEX-STRESS-BLOCK"
-        assert step_low.pdf_page == 22
+        assert step_low.pdf_page == 133
         assert step_low.printed_page == 113
         assert step_low.intermediate_values["alpha_0"] == pytest.approx(0.85, rel=1e-12)
         assert step_low.intermediate_values["beta_1"] == pytest.approx(0.85, rel=1e-12)

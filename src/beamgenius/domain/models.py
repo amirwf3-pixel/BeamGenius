@@ -139,6 +139,7 @@ class BeamGeometry:
     is_isolated_t_beam: bool = False
     top_bar_placement: Optional[bool] = None
     seismic_frame_type: Optional[SeismicFrameType] = None
+    is_bundled: Optional[bool] = None
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "tension_rebar_groups", tuple(self.tension_rebar_groups))

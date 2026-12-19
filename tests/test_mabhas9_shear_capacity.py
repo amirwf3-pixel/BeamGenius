@@ -22,6 +22,7 @@ from beamgenius.domain import (
     ConcreteMaterial,
     EvaluationOutcome,
     OverallComplianceStatus,
+    RebarGroup,
     RebarMaterial,
     StirrupLayout,
 )
@@ -816,3 +817,51 @@ def test_phase2b_flexural_rules_unchanged_regression() -> None:
         == EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
     )
     assert report.outcomes_by_rule["BG-SHEAR-VC-001"] == EvaluationOutcome.COMPUTED
+
+
+# ---------------------------------------------------------------------------
+# BG-SHEAR-VC-001 — Effective-depth provenance (traceability addendum)
+# ---------------------------------------------------------------------------
+
+
+def test_vc_trace_reports_explicit_d_resolution_source() -> None:
+    """When the caller supplies an explicit d_effective_mm, the Vc trace
+    must record d_resolution_source='EXPLICIT_D' alongside the resolved
+    depth. Does not alter the numerical Vc result."""
+    geom = BeamGeometry(bw_mm=300.0, h_mm=500.0, d_effective_mm=440.0)
+    concrete = ConcreteMaterial(fc_prime_mpa=25.0)
+    step = evaluate_mabhas9_concrete_shear_resistance_vc(geom, concrete)
+    assert step.outcome == EvaluationOutcome.COMPUTED
+    assert step.final_result is not None
+    # Numerical result unchanged: 0.17 * sqrt(25) * 300 * 440 = 112200 N
+    assert step.final_result == pytest.approx(112200.0)
+    # Provenance field present and serialized with the trace
+    assert step.normalized_inputs["d_effective_mm"] == 440.0
+    assert step.normalized_inputs["d_resolution_source"] == "EXPLICIT_D"
+    assert step.intermediate_values["d_effective_mm"] == 440.0
+
+
+def test_vc_trace_reports_actual_rebar_geometry_source() -> None:
+    """When the caller supplies reinforcement geometry but no explicit
+    d_effective_mm, the Vc trace must record
+    d_resolution_source='ACTUAL_REBAR_GEOMETRY'."""
+    geom = BeamGeometry(
+        bw_mm=300.0,
+        h_mm=500.0,
+        d_effective_mm=None,
+        clear_cover_mm=40.0,
+        stirrup_diameter_mm=10.0,
+        tension_rebar_groups=(
+            RebarGroup(bar_diameter_mm=14.0, bar_count=5, layer_index=1),
+        ),
+    )
+    concrete = ConcreteMaterial(fc_prime_mpa=25.0)
+    step = evaluate_mabhas9_concrete_shear_resistance_vc(geom, concrete)
+    assert step.outcome == EvaluationOutcome.COMPUTED
+    assert step.final_result is not None
+    assert step.normalized_inputs["d_resolution_source"] == "ACTUAL_REBAR_GEOMETRY"
+    assert step.intermediate_values["d_effective_mm"] == pytest.approx(443.0)
+    # Numerical result uses the geometry-derived depth
+    assert step.final_result == pytest.approx(
+        0.17 * math.sqrt(25.0) * 300.0 * 443.0
+    )

@@ -29,7 +29,7 @@ RULE_BG_FLEX_MIN_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=220,
-    printed_page=199,
+    printed_page=200,
     clause_or_equation="Clause 9-11-5-1-1 / 9-11-5-1-2 (Waiver: Clause 9-11-5-1-3)",
     symbolic_formula="As,min = max(0.25 * sqrt(f'c) * bw * d / fy, 1.4 * bw * d / fy)",
     description=(
@@ -48,7 +48,7 @@ RULE_BG_FLEX_STRESS_BLOCK = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=22,
+    pdf_page=133,
     printed_page=113,
     clause_or_equation=(
         "Clauses 9-8-2-2-6 & 9-8-2-2-7, Eq. (9-8-2), Eq. (9-8-3-الف), "
@@ -74,7 +74,7 @@ RULE_BG_FLEX_STRAIN_LIMIT = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=22,
+    pdf_page=133,
     printed_page=113,
     clause_or_equation=(
         "Clauses 9-8-2-2-2, 9-8-2-2-3, 9-7-4-2, 9-11-2-3 "
@@ -129,7 +129,7 @@ RULE_BG_FLEX_RECT_SINGLY_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=22,
+    pdf_page=133,
     printed_page=113,
     clause_or_equation=(
         "Clauses 9-8-1-4 Eq. (9-8-1-الف), 9-8-2-1-1, 9-8-2-2-1 through 9-8-2-2-8, "
@@ -163,7 +163,7 @@ RULE_BG_FLEX_RECT_REQ_AS_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=127,  # representative source page (see evidence package)
+    pdf_page=127,
     printed_page=107,
     clause_or_equation=(
         "Clauses 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2, 9-11-2-3"
@@ -258,7 +258,7 @@ RULE_BG_DETAIL_LONG_SPACING_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=441,
+    pdf_page=440,
     printed_page=420,
     clause_or_equation=(
         "Clause 9-21-2-1-1 (with scope exceptions 9-21-2-1-3 columns/pedestals/"
@@ -289,7 +289,7 @@ RULE_BG_DETAIL_LAYER_SPACING_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=441,
+    pdf_page=440,
     printed_page=420,
     clause_or_equation="Clause 9-21-2-1-2",
     symbolic_formula=(
@@ -318,10 +318,10 @@ RULE_BG_DETAIL_COVER_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=92,
-    printed_page=71,
+    printed_page=72,
     clause_or_equation=(
         "Clauses 9-4-9-4, 9-4-9-5, 9-4-9-5-1..3 + Table 9-4-6 "
-        "(PDF pp. 92-93, Printed pp. 71-72; corrosive routing 9-4-9-6)"
+        "(PDF pp. 91-92, Printed pp. 71-72; corrosive routing 9-4-9-6)"
     ),
     symbolic_formula=(
         "cover >= Table 9-4-6 (beams): no air/earth contact -> 40 mm; air/weather "
@@ -354,7 +354,7 @@ RULE_BG_SHEAR_PHI_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=128,
-    printed_page=107,
+    printed_page=108,
     clause_or_equation=(
         "Clauses 9-7-4-1, Table 9-7-2 (Row 2), 9-7-4-5, 9-8-1-4 Eq. (9-8-1-ب), "
         "9-8-4-1-1, 9-8-4-1-2 Eq. (9-8-8), 9-11-3-3, 9-11-4-3"
@@ -376,7 +376,7 @@ RULE_BG_SHEAR_VC_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=141,
+    pdf_page=140,
     printed_page=120,
     clause_or_equation=(
         "Clauses 9-8-4-4-1 through 9-8-4-4-5, Eq. (9-8-12-الف), Eq. (9-8-12-ب), "
@@ -406,7 +406,7 @@ RULE_BG_SHEAR_VS_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=142,
+    pdf_page=141,
     printed_page=121,
     clause_or_equation=(
         "Clauses 9-8-4-2-3, 9-4-8-5, Table 9-4-4, 9-8-4-5-1 Eq. (9-8-15), "
@@ -434,8 +434,8 @@ RULE_BG_SHEAR_VS_MAX_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=140,
-    printed_page=119,
+    pdf_page=137,
+    printed_page=117,
     clause_or_equation="Clause 9-8-4-1-3, Eq. (9-8-9) (with Eq. (9-8-1-ب) & Eq. (9-8-8))",
     symbolic_formula=(
         "Vu <= phi * (Vc + 0.66 * sqrt(f'c) * bw * d); "
@@ -458,7 +458,7 @@ RULE_BG_SHEAR_MIN_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=221,
-    printed_page=200,
+    printed_page=201,
     clause_or_equation="Clause 9-11-5-2 & Table 9-11-2",
     symbolic_formula="(Av/s)min = max(0.062 * sqrt(f'c) * bw / fyt, 0.35 * bw / fyt)",
     description=(
@@ -478,7 +478,7 @@ RULE_BG_SHEAR_SPACING_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=227,
-    printed_page=206,
+    printed_page=207,
     clause_or_equation="Clause 9-11-6-5-3",
     symbolic_formula=(
         "If Vs <= 0.33*sqrt(f'c)*bw*d: s <= min(d/2, 600), st <= min(d, 600); "
@@ -697,48 +697,131 @@ RULE_BG_MOST_5_61 = RuleReference(
     dependencies=(),
 )
 
+# The Example 5-9 solution form: the CSA-form reinforcement-ratio equation as
+# printed in the worked solution of Example 5-9. This is NOT a numbered
+# textbook equation (Eq. (5-44), the ACI-form counterpart, is registered as
+# VERIFIED_SOURCE but remains hard-blocked from execution, execution_allowed=False);
+# it is the closed-form inverse of Eq. (5-54)/(5-55) as the textbook prints
+# it in the example. Provenance: printed page 213 per the transcription of
+# the Example 5-9 images (page numeral visible in the first image); the PDF
+# page number is derived from the project-established offset PDF = printed
+# + 11 for this volume (Eq. (5-54) printed 208 = PDF 219; Example 5-5
+# printed 201 = PDF 212). The footer of the second source image was not
+# independently re-read in the implementing session, so the PDF page is
+# recorded as derived rather than directly re-verified.
+RULE_BG_MOST_CSA_RHO_001 = RuleReference(
+    rule_id="BG-MOST-CSA-RHO-001",
+    title="CSA-Form Required Reinforcement Ratio rho (Example 5-9 Solution Form)",
+    category=RuleCategory.CSA_LSD_METHODOLOGY,
+    status=VerificationStatus.VERIFIED_SOURCE,
+    jurisdiction=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
+    source_document=SOURCE_MOSTOFINEJAD_VOL1,
+    pdf_page=224,
+    printed_page=213,
+    clause_or_equation="Example 5-9 solution form (printed p. 213); derived from Eq. (5-54) and Eq. (5-55)",
+    symbolic_formula=(
+        "m_f = (phi_s * fy) / (alpha_1 * phi_c * f'c); "
+        "R_f = Mf / (b * d^2); "
+        "rho = (1 / m_f) * (1 - sqrt(1 - 2 * m_f * R_f / (phi_s * fy))); "
+        "As = rho * b * d"
+    ),
+    description=(
+        "Required tensile reinforcement ratio rho and area As for the CSA-form "
+        "limit-states method, printed in the worked solution of Mostofinejad Vol. 1 "
+        "Example 5-9 (printed p. 213). Algebraically the closed-form inverse of "
+        "Eq. (5-54) (stress-block depth a) and Eq. (5-55) (resisting moment Mr), "
+        "with phi_s and phi_c material reduction factors. Isolated textbook "
+        "reference methodology only; NOT an Iranian Mabhas 9 rule and never "
+        "executable under MABHAS_9_COMPLIANCE. Intentionally does NOT include "
+        "rho_min, rho_max / Eq. (5-53) (which remains blocked), bar selection, or "
+        "any beam-depth selection policy."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=("BG-MOST-5-49", "BG-MOST-5-54", "BG-MOST-5-55"),
+)
+
 # ============================================================================
 # 3. HARD-BLOCKED MOSTOFINEJAD EQUATIONS
 # ============================================================================
 
 RULE_BG_MOST_5_44 = RuleReference(
     rule_id="BG-MOST-5-44",
-    title="Mostofinejad Unresolved Equation (5-44)",
+    title="Mostofinejad Reference Equation (5-44) - Required Steel Ratio (strength-design method)",
     category=RuleCategory.METHODOLOGY,
-    status=VerificationStatus.UNRESOLVED,
+    # Promoted UNRESOLVED -> VERIFIED_SOURCE after visual source audit of the
+    # actual page (printed folio 198 / PDF 209; footer numeral 198 read directly
+    # from the page image). See docs/MOSTOFINEJAD_EQ_5_44_SOURCE_VERIFICATION.md.
+    # execution_allowed stays False: the equation remains hard-blocked in ALL
+    # modes. Source verification of a reference equation does not grant
+    # execution permission, and no engineering/gate behaviour is changed here.
+    status=VerificationStatus.VERIFIED_SOURCE,
     jurisdiction=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
     source_document=SOURCE_MOSTOFINEJAD_VOL1,
-    pdf_page=211,
-    printed_page=200,
+    pdf_page=209,
+    printed_page=198,
     clause_or_equation="Eq. (5-44)",
-    symbolic_formula="UNAVAILABLE (not visible in supplied source pages)",
-    description="Referenced on PDF page 211 / printed page 200 but not visible in supplied pages.",
+    symbolic_formula=(
+        "rho = (1 / m) * (1 - sqrt(1 - 2 * m * R_n / f_y)); "
+        "m = f_y / (0.85 * f'_c); "
+        "R_n = M_n / (b * d^2) = M_u / (phi * b * d^2)"
+    ),
+    description=(
+        "Source-verified on printed p. 198 / PDF p. 209 (footer numeral 198 read "
+        "directly from the page image). Closed-form solution of the stress-block "
+        "second-degree equation (5-43), printed in Mostofinejad Vol. 1 Sec. 5-6 "
+        "(strength-design method). Companion equations on the same page: "
+        "(5-42-alef) R_n = M_u/(phi b d^2), (5-42-be) m = f_y/(0.85 f'_c), and "
+        "(5-43) rho^2 - (2/m) rho + 2 R_n/(m f_y) = 0. Isolated textbook reference "
+        "methodology only; NOT an Iranian Mabhas 9 rule."
+    ),
     execution_allowed=False,
     blocked_reason=(
-        "Equation (5-44) is UNRESOLVED: the equation is not visible in the supplied "
-        "source pages. Visual verification of the source page is required."
+        "Eq. (5-44) source form is now visually verified (printed p. 198 / PDF "
+        "p. 209), but this remains a HARD-BLOCKED textbook reference equation: no "
+        "execution in ANY jurisdiction mode. It is the ACI/0.85 stress-block form "
+        "and has not been reconciled with Mabhas 9; the production As-required "
+        "rule BG-FLEX-RECT-REQ-AS-001 derives its quadratic from Mabhas 9 "
+        "Eq. (9-8-1-alef) directly and does NOT depend on this entry."
     ),
     dependencies=(),
 )
 
 RULE_BG_MOST_5_45 = RuleReference(
     rule_id="BG-MOST-5-45",
-    title="Mostofinejad Unresolved Equation (5-45)",
+    title="Mostofinejad Reference Equation (5-45) - Tensile-Control Limit Reinforcement Ratio",
     category=RuleCategory.METHODOLOGY,
-    status=VerificationStatus.UNRESOLVED,
+    # Promoted UNRESOLVED -> VERIFIED_SOURCE after visual source audit of the
+    # actual page (printed folio 199 / PDF 210; footer numeral 199 read directly
+    # from the page image). See docs/MOSTOFINEJAD_EQ_5_45_SOURCE_VERIFICATION.md.
+    # execution_allowed stays False: the equation remains hard-blocked in ALL
+    # modes. Source verification of a reference equation does not grant
+    # execution permission, and no engineering/gate behaviour is changed here.
+    status=VerificationStatus.VERIFIED_SOURCE,
     jurisdiction=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
     source_document=SOURCE_MOSTOFINEJAD_VOL1,
-    pdf_page=211,
-    printed_page=200,
+    pdf_page=210,
+    printed_page=199,
     clause_or_equation="Eq. (5-45)",
-    symbolic_formula="UNAVAILABLE (not visible in supplied source pages)",
+    symbolic_formula="rho_tcl = ((600 + f_y) / 1600) * rho_b",
     description=(
-        "Referenced on PDF page 211 / printed page 200 but not visible in supplied pages."
+        "Source-verified on printed p. 199 / PDF p. 210 (footer numeral 199 read "
+        "directly from the page image). Reinforcement ratio at the tension-control "
+        "strain boundary (epsilon_t = 0.005): obtained, per the printed text, by "
+        "substituting epsilon_t = 0.005 into Eq. (5-34), stated for the case of a "
+        "single tension-steel layer. Printed in Mostofinejad Vol. 1 Sec. 5-6 "
+        "(strength-design method). rho_tcl is also written rho_t on the page. "
+        "Printed worked ratios: 0.625 rho_b (f_y=400 MPa, A-III), 0.563 rho_b "
+        "(f_y=300 MPa, A-II), 0.688 rho_b (f_y=500 MPa, A-IV). Isolated textbook "
+        "reference methodology only; NOT an Iranian Mabhas 9 rule."
     ),
     execution_allowed=False,
     blocked_reason=(
-        "Equation (5-45) is UNRESOLVED: the equation is not visible in the supplied "
-        "source pages. Visual verification of the source page is required."
+        "Eq. (5-45) source form is now visually verified (printed p. 199 / PDF "
+        "p. 210), but this remains a HARD-BLOCKED textbook reference equation: no "
+        "execution in ANY jurisdiction mode. It is Mostofinejad source methodology "
+        "and has not been reconciled with Mabhas 9; the production As-required "
+        "rule BG-FLEX-RECT-REQ-AS-001 does NOT depend on this entry."
     ),
     dependencies=(),
 )
@@ -941,7 +1024,7 @@ RULE_BG_FLEX_RECT_DOUBLY_001 = RuleReference(
     status=VerificationStatus.VERIFY_PENDING,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=22,
+    pdf_page=133,
     printed_page=113,
     clause_or_equation=(
         "Clause 9-8-2-2 (general principles only; procedural doubly-reinforced "
@@ -950,14 +1033,31 @@ RULE_BG_FLEX_RECT_DOUBLY_001 = RuleReference(
     symbolic_formula="UNAVAILABLE (Pending verification of doubly-reinforced procedural rules)",
     description=(
         "Mabhas 9 flexural resistance for rectangular beams with compression "
-        "reinforcement As' > 0 (compression steel strain compatibility, displaced "
-        "concrete treatment, and Mn = Mn1 + Mn2 split)."
+        "reinforcement As' > 0. The completed source audit positively verified the "
+        "general flexural principles only (equilibrium 9-8-2-2-1; strain "
+        "compatibility 9-8-2-2-2; equivalent stress block 9-8-2-2-6; steel-stress "
+        "rule 9-8-2-2-8; strength-reduction Table 9-7-2; ductility condition 9-7-4-2 "
+        "with applicability 9-11-2-3). An explicit complete doubly reinforced "
+        "capacity formulation was SOURCE_NOT_LOCATED within the inspected scope "
+        "(not proof that no applicable provision exists elsewhere in Mabhas 9). The "
+        "proposed complete formulation is the Mostofinejad-based Convention A "
+        "engineering-model assumption, not a Mabhas 9 mandate."
     ),
     execution_allowed=False,
     blocked_reason=(
-        "Mabhas 9 doubly-reinforced beam procedural equations (compression-steel "
-        "yielding/non-yielding formulation, displaced concrete area treatment, and "
-        "Mn1 + Mn2 split) are not yet verified in docs/VERIFIED_RULES.md."
+        "Block retained on source-verification and governance-classification "
+        "grounds, NOT because Mabhas 9 requires an Mn1 + Mn2 split or "
+        "displaced-concrete subtraction (no such clause was located in the inspected "
+        "source). Only the general flexural principles are positively verified "
+        "(9-8-2-2-1/-2/-6/-8, Table 9-7-2, 9-7-4-2, 9-11-2-3); an explicit complete "
+        "doubly reinforced capacity formulation was SOURCE_NOT_LOCATED within the "
+        "inspected scope (not proof of absence elsewhere in Mabhas 9). The proposed "
+        "complete formulation (Mostofinejad-based engineering-model assumption) is "
+        "not yet source-verified, classified, or promoted, and the "
+        "architecture/validation blockers remain open (d_prime_mm ownership and "
+        "validation; axial load-case applicability for Pu < 0.10 f'c Ag; explicit "
+        "NOT_EVALUATED behavior; independent numerical verification against Examples "
+        "5-11/5-12; independent review of signs, branches, root solving, moment, and phi)."
     ),
     dependencies=(
         "BG-FLEX-STRESS-BLOCK",
@@ -965,39 +1065,6 @@ RULE_BG_FLEX_RECT_DOUBLY_001 = RuleReference(
         "BG-FLEX-PHI-FACTOR",
     ),
 )
-
-# --------------------------------------------------------------------------
-# 5. NEW EXECUTABLE MABHAS 9 RULE: REQUIRED TENSILE REINFORCEMENT AREA
-# --------------------------------------------------------------------------
-
-RULE_BG_FLEX_RECT_REQ_AS_001 = RuleReference(
-    rule_id="BG-FLEX-RECT-REQ-AS-001",
-    title="Mabhas 9 Required Tensile Reinforcement Area for Rectangular Singly‑Reinforced Beam",
-    category=RuleCategory.CODE_RULE,
-    status=VerificationStatus.VERIFIED,
-    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
-    source_document=SOURCE_MABHAS_9,
-    pdf_page=127,  # representative source page (see evidence package)
-    printed_page=107,
-    clause_or_equation=(
-        "Clauses 9-8-1-4 (Eq. 9-8-1-الف), 9-8-2-2, 9-7-4-2, 9-11-2-3"
-    ),
-    symbolic_formula="As_req = bw*d/m * [1 - sqrt(1 - 2*m*Rn/fy)]; where m = fy/(alpha_0*fc'), Rn = Mu/(phi*bw*d^2), phi=0.90 (tension‑controlled)",
-    description=(
-        "Closed‑form inverse solution for the required tensile reinforcement area As,req "
-        "based on a factored moment demand Mu. The design assumes a tension‑controlled "
-        "section (phi=0.90) but independently verifies strain compatibility and capacity."
-    ),
-    execution_allowed=True,
-    blocked_reason=None,
-    dependencies=(
-        "BG-FLEX-STRESS-BLOCK",
-        "BG-FLEX-STRAIN-LIMIT",
-        "BG-FLEX-PHI-FACTOR",
-        "BG-FLEX-MIN-001",
-    ),
-)
-
 
 RULE_BG_FLEX_TBEAM_CAP_001 = RuleReference(
     rule_id="BG-FLEX-TBEAM-CAP-001",
@@ -1400,6 +1467,36 @@ RULE_BG_DETAIL_COMP_LAT_PENDING = RuleReference(
     dependencies=(),
 )
 
+RULE_BG_INTEG_PERIMETER_001 = RuleReference(
+    rule_id="BG-INTEG-PERIMETER-001",
+    title="Structural Integrity Reinforcement for Perimeter Beams",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=229,
+    printed_page=209,
+    clause_or_equation="Clause 9-11-6-6-1 (Printed p. 209 / PDF p. 229)",
+    symbolic_formula=(
+        "As,cont(+) >= max(0.25 * As,max(+), 2 bars) and "
+        "As,cont(-) >= max((1/6) * As,support(-), 2 bars) and "
+        "integrity bars enclosed by closed stirrups/ties over the clear span"
+    ),
+    description=(
+        "Structural-integrity longitudinal reinforcement of cast-in-place "
+        "perimeter beams: Clause 9-11-6-6-1 items الف (>= 1/4 of the maximum "
+        "positive flexural reinforcement, and never fewer than two bars, "
+        "continuous), ب (>= 1/6 of the support negative flexural reinforcement, "
+        "and never fewer than two bars, continuous), and پ (enclosure by closed "
+        "stirrups or closed ties along the clear span). Registered from the "
+        "VERIFIED entry of docs/VERIFIED_RULES.md; the non-perimeter Clause "
+        "9-11-6-6-2 branch remains unverified and is blocked."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(),
+)
+
 RULE_BG_INTEG_REINF_PENDING = RuleReference(
     rule_id="BG-INTEG-REINF-PENDING",
     title="Structural Integrity Reinforcement",
@@ -1468,8 +1565,8 @@ RULE_BG_FLEX_EXT_PENDING = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=224,
-    printed_page=None,
-    clause_or_equation="Clause 4-2-6-11-9 (docs/DESIGN_RULES.md, unverified)",
+    printed_page=204,
+    clause_or_equation="Clause 9-11-6-2-4",
     symbolic_formula="Extension >= Ld",
     description="Extension of remaining tension reinforcement beyond theoretical cutoff point.",
     execution_allowed=False,
@@ -1480,6 +1577,117 @@ RULE_BG_FLEX_EXT_PENDING = RuleReference(
     dependencies=("BG-DEV-LENGTH-PENDING",),
 )
 
+RULE_BG_FLEX_EXT_001 = RuleReference(
+    rule_id="BG-FLEX-EXT-001",
+    title="Flexural Bar Extension Beyond Flexural Cutoff Point",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=224,
+    printed_page=204,
+    clause_or_equation="Clause 9-11-6-2-4 (Printed p. 204 / PDF p. 224)",
+    symbolic_formula=(
+        "l_ext >= l_d, where l_ext is measured from the point where the cut or "
+        "bent bars are no longer required to resist flexure to the end of the "
+        "continued bar"
+    ),
+    description=(
+        "Continued tension flexural bars shall provide at least the development "
+        "length l_d beyond the point where the cut or bent bars are no longer "
+        "required to resist flexure. The clause names both endpoints of the "
+        "measured extension, so the provided extension is an explicit caller "
+        "input (never derived from bw, h, d, cover, support type, or an assumed "
+        "bar termination) and l_d is supplied from the verified Clause 9-21-3 "
+        "evaluation rather than recomputed. Supersedes the BG-FLEX-EXT-PENDING "
+        "sentinel, which remains blocked."
+    ),
+    execution_allowed=True,
+    blocked_reason="",
+    dependencies=("BG-DEV-LENGTH-TENSION-001",),
+)
+
+RULE_BG_SUPPORT_POS_001 = RuleReference(
+    rule_id="BG-SUPPORT-POS-001",
+    title="Positive Flexural Reinforcement Continuation at Supports",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=225,
+    printed_page=205,
+    clause_or_equation=(
+        "Clause 9-11-6-3-1 (simple supports) / 9-11-6-3-2 (other supports) "
+        "(Printed p. 205 / PDF p. 225)"
+    ),
+    symbolic_formula=(
+        "SIMPLE: As,cont(+) >= (1/3) * As,max(+) and l_embed,support >= 150 mm; "
+        "INTERIOR: As,cont(+) >= (1/4) * As,max(+) and l_embed,support >= 150 mm; "
+        "primary lateral-load-resisting: anchor to develop f_y (blocked)"
+    ),
+    description=(
+        "Continuation of positive flexural reinforcement into beam supports. "
+        "Clause 9-11-6-3-1: at simple supports at least one third of the maximum "
+        "positive flexural reinforcement shall be continued and extend into the "
+        "support at least 150 mm (precast beams instead extend at least to the "
+        "centre of the bearing length, an unverified datum kept blocked). "
+        "Clause 9-11-6-3-2: at other supports the ratio is one fourth and the "
+        "embedment minimum is again 150 mm, and if the beam is part of the "
+        "primary lateral-load-resisting system the continued bars shall be "
+        "anchored to develop f_y at the support (still unverified: blocked). "
+        "Neither clause states a minimum number of continued bars. The available "
+        "embedment is an explicit caller input and is never derived from "
+        "geometry."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=(),
+)
+
+RULE_BG_ANCH_SUPPORT_001 = RuleReference(
+    rule_id="BG-ANCH-SUPPORT-001",
+    title="Support Anchorage of Positive Flexural Bars (Clause 9-11-6-3-3)",
+    category=RuleCategory.CODE_RULE,
+    status=VerificationStatus.VERIFIED,
+    jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
+    source_document=SOURCE_MABHAS_9,
+    pdf_page=225,
+    printed_page=205,
+    clause_or_equation=(
+        "Clause 9-11-6-3-3 items (الف) and (ب) (Printed p. 205 / PDF p. 225), "
+        "item (ب) in the direction corrected by the official errata "
+        "(غلط‌نامه ویرایش پنجم ۱۳۹۹, item 20, printed p. 205); symbol "
+        "definitions on printed p. 206 / PDF p. 226"
+    ),
+    symbolic_formula=(
+        "l_d <= k * M_n / V_u + l_a, where k = 1.3 when the flexural bar ends "
+        "are confined by the compressive reaction at the support and k = 1.0 "
+        "otherwise; l_a is the placement length from the support axis to the "
+        "bar end; M_n is the nominal flexural strength computed with all "
+        "reinforcement yielding at the section; V_u is the ultimate shear at "
+        "the section"
+    ),
+    description=(
+        "Positive flexural bars at a simple support shall have a development "
+        "length l_d that does not exceed the length available for their "
+        "anchorage, l_d <= k*M_n/V_u + l_a. The clause states both ends of the "
+        "measured length: M_n/V_u is the length over which the bar force falls "
+        "from the yield force to zero at the ultimate shear, and l_a is the "
+        "placement length from the support axis to the bar end (printed p. "
+        "206). Printed fifth edition item (ب) reads l_d >= (M_n/V_u + l_a), "
+        "which is the opposite direction to item (الف); the official errata "
+        "for the fifth edition (item 20) corrects item (ب) to "
+        "l_d <= (M_n/V_u + l_a), so both items are upper bounds and are "
+        "alternatives selected by the confinement condition, exactly as the "
+        "printed conditions state. l_a is a bar-placement value and is an "
+        "explicit caller input, never derived from bw, h, d or cover; the "
+        "confinement state is an explicit caller input and is never assumed."
+    ),
+    execution_allowed=True,
+    blocked_reason=None,
+    dependencies=("BG-DEV-LENGTH-TENSION-001", "BG-FLEX-RECT-SINGLY-001"),
+)
+
 RULE_BG_POS_SIMPLE_PENDING = RuleReference(
     rule_id="BG-POS-SIMPLE-PENDING",
     title="Positive Reinforcement Continuation at Simple Supports",
@@ -1488,9 +1696,9 @@ RULE_BG_POS_SIMPLE_PENDING = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=225,
-    printed_page=None,
-    clause_or_equation="Clause 2-3-6-11-9 (docs/DESIGN_RULES.md, unverified)",
-    symbolic_formula=">= 1/4 As,max+ extended >= 150 mm into support",
+    printed_page=205,
+    clause_or_equation="Clause 9-11-6-3-1",
+    symbolic_formula=">= 1/3 As,max+ extended >= 150 mm into support",
     description="Positive flexural reinforcement continuation into simple supports.",
     execution_allowed=False,
     blocked_reason=(
@@ -1507,9 +1715,9 @@ RULE_BG_CUTOFF_COND_PENDING = RuleReference(
     status=VerificationStatus.VERIFY_PENDING,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=None,
-    printed_page=None,
-    clause_or_equation="Clause 5-2-6-11-9 (Pending Verification in docs/DESIGN_RULES.md)",
+    pdf_page=224,
+    printed_page=204,
+    clause_or_equation="Clause 9-11-6-2-5",
     symbolic_formula="UNAVAILABLE",
     description="Shear/moment conditions required at flexural bar cutoff locations.",
     execution_allowed=False,
@@ -1541,9 +1749,9 @@ RULE_BG_NEG_EXT_PENDING = RuleReference(
     status=VerificationStatus.VERIFY_PENDING,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=None,
-    printed_page=None,
-    clause_or_equation="UNAVAILABLE (Pending Verification in docs/DESIGN_RULES.md)",
+    pdf_page=224,
+    printed_page=204,
+    clause_or_equation="Clause 9-11-6-2-6",
     symbolic_formula="UNAVAILABLE",
     description="Inflection-point extension length requirement for negative reinforcement.",
     execution_allowed=False,
@@ -1630,15 +1838,15 @@ RULE_BG_DETAIL_BUNDLE_001 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=462,
+    pdf_page=461,
     printed_page=441,
-    clause_or_equation="Clause 9-21-5-1 (Printed p. 441 / PDF p. 462)",
+    clause_or_equation="Clause 9-21-5-1 (Printed p. 441 / PDF p. 461)",
     symbolic_formula="n_bundle <= 4",
     description=(
         "The number of bars in a bar bundle (group of bars acting as one unit) "
         "is limited to four (Clause 9-21-5-1). Visually verified from the "
         "Mabhas 9 (1399, 5th ed.) source-page capture with visible footer "
-        "‘۴۴۱’ (Printed p. 441; PDF p. 462; verification confirmed 2026-10-03 "
+        "‘۴۴۱’ (Printed p. 441; PDF p. 461; verification confirmed 2026-10-03 "
         "and re-confirmed 2026-10-05). Applicability: bar bundles acting as "
         "one unit in structural members (longitudinal bars). A single bar is "
         "not a bundle (NOT_APPLICABLE); more than four bars is a verifiable "
@@ -1656,15 +1864,15 @@ RULE_BG_DETAIL_BUNDLE_002 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-2 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-2 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="transverse enclosure required; compressed bundle -> dbt >= 12 mm",
     description=(
         "A bar bundle must be enclosed by transverse reinforcement; the "
         "transverse bars of bundles under compression must be at least 12 mm "
         "in diameter (Clause 9-21-5-2). Visually verified from the Mabhas 9 "
-        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 463; "
+        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 462; "
         "verification confirmed 2026-10-03 and re-confirmed 2026-10-05). "
         "Applicability: bar bundles including compressed bundles (e.g. "
         "columns, compressed beam bars). Unresolved transverse-spacing "
@@ -1684,15 +1892,15 @@ RULE_BG_DETAIL_BUNDLE_003 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-3 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-3 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="beam: bundled db > 34 mm prohibited",
     description=(
         "In beams, bars with diameter larger than 34 mm are not permitted in "
         "bundles (Clause 9-21-5-3 — beam-specific). Visually verified from "
         "the Mabhas 9 (1399, 5th ed.) source-page capture (Printed p. 442 / "
-        "PDF p. 463). Applicability: beams only; non-beam member classes "
+        "PDF p. 462). Applicability: beams only; non-beam member classes "
         "return NOT_APPLICABLE; unknown member classes return INVALID_INPUT; "
         "a bundled beam bar above 34 mm is a verifiable violation (FAIL). "
         "Required typed inputs (never assumed): bundle_n_bars, member_class "
@@ -1709,16 +1917,16 @@ RULE_BG_DETAIL_BUNDLE_004 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-4 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-4 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="min |xi - xj| >= 40 * db between bundle bar cutoff points",
     description=(
         "Along the span of flexural members, the cutoff point of each bar of "
         "a bundle must be at least 40 bar diameters from the cutoff points "
         "of the other bars of the bundle (Clause 9-21-5-4). Visually "
         "verified from the Mabhas 9 (1399, 5th ed.) source-page capture "
-        "(Printed p. 442 / PDF p. 463). Applicability: flexural members with "
+        "(Printed p. 442 / PDF p. 462). Applicability: flexural members with "
         "bundled bars being curtailed along the span; when no bundle bar is "
         "cut the rule is NOT_APPLICABLE; insufficient stagger is a verifiable "
         "violation (FAIL). Required typed inputs (never assumed): "
@@ -1736,15 +1944,15 @@ RULE_BG_DETAIL_BUNDLE_005 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-5 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-5 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="n > 2: bars per plane <= 2, except at splice locations",
     description=(
         "In bundles with more than two bars, not all bar axes may lie in one "
         "plane, and at most two bars may lie in one plane, except at splice "
         "locations (Clause 9-21-5-5). Visually verified from the Mabhas 9 "
-        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 463). "
+        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 462). "
         "Applicability: bundles with more than two bars (n <= 2 is "
         "NOT_APPLICABLE); an oversized plane arrangement at a non-splice "
         "location is a verifiable violation (FAIL). Required typed inputs "
@@ -1762,9 +1970,9 @@ RULE_BG_DETAIL_BUNDLE_006 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-6 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-6 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="d_eq = db * sqrt(n) for n identical bars (equal total area, coincident centroid)",
     description=(
         "For checks whose calculation is based on bar diameter — spacing "
@@ -1774,7 +1982,7 @@ RULE_BG_DETAIL_BUNDLE_006 = RuleReference(
         "with the bundle centroid (Clause 9-21-5-6); for n identical bars "
         "the equivalent diameter is db*sqrt(n). Visually verified from the "
         "Mabhas 9 (1399, 5th ed.) source-page capture (Printed p. 442 / PDF "
-        "p. 463). Applicability: identical-bar bundles for spacing-limit, "
+        "p. 462). Applicability: identical-bar bundles for spacing-limit, "
         "minimum-cover, confinement-coefficient and coating-factor "
         "calculations. Only the identical-bar form is implemented; "
         "mixed-diameter bundles remain BLOCKED (UNSUPPORTED_CONFIGURATION); "
@@ -1794,16 +2002,16 @@ RULE_BG_DETAIL_BUNDLE_007 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-7 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-7 (Printed p. 442 / PDF p. 462)",
     symbolic_formula="ld_bundle = factor * ld_single; factor: 2-bar 1.00, 3-bar 1.20, 4-bar 1.33",
     description=(
         "The development length of bars in a bundle, in tension or "
         "compression, equals the single-bar development length for a 2-bar "
         "bundle, and is 20% and 33% greater for 3-bar and 4-bar bundles "
         "respectively (Clause 9-21-5-7). Visually verified from the Mabhas 9 "
-        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 463). "
+        "(1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 462). "
         "Applicability: bar bundles in tension or compression "
         "(development-length scaling only). The underlying development "
         "length of Clause 9-21-3 is NOT computed here — a missing verified "
@@ -1823,9 +2031,9 @@ RULE_BG_DETAIL_BUNDLE_008 = RuleReference(
     status=VerificationStatus.VERIFIED,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=463,
+    pdf_page=462,
     printed_page=442,
-    clause_or_equation="Clause 9-21-5-8 (Printed p. 442 / PDF p. 463)",
+    clause_or_equation="Clause 9-21-5-8 (Printed p. 442 / PDF p. 462)",
     symbolic_formula=(
         "lap = ld_single * factor(9-21-5-7); individual laps must not overlap; "
         "bundle-to-bundle lap prohibited"
@@ -1836,7 +2044,7 @@ RULE_BG_DETAIL_BUNDLE_008 = RuleReference(
         "increase; the laps of individual bars of a bundle must not overlap "
         "along the bars; a lap splice of a whole bundle with another bundle "
         "is prohibited (Clause 9-21-5-8). Visually verified from the Mabhas "
-        "9 (1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 463, "
+        "9 (1399, 5th ed.) source-page capture (Printed p. 442 / PDF p. 462, "
         "text continuing onto the following page). Applicability: "
         "bar bundles being lap-spliced (bundle-specific splice constraints). "
         "The underlying lap rules of Clause 9-21-4 are NOT computed here — "
@@ -2626,12 +2834,12 @@ RULE_BG_TRANS_TIE_SPACING_001 = RuleReference(
     printed_page=446,
     clause_or_equation="Clause 9-21-6-2-1 (Printed p. 446 / PDF p. 466)",
     symbolic_formula=(
-        "clear spacing >= d_agg/3; centre-to-centre spacing <= "
+        "clear spacing >= (4/3)*d_agg; centre-to-centre spacing <= "
         "min(16*db_longitudinal, 48*db_transverse, smallest_member_dimension)"
     ),
     description=(
-        "Clause 9-21-6-2-1 tie spacing: (الف) clear spacing at least one "
-        "third of the largest nominal aggregate size; (ب) centre-to-centre "
+        "Clause 9-21-6-2-1 tie spacing: (الف) clear spacing at least 1.33 "
+        "times the largest nominal aggregate size; (ب) centre-to-centre "
         "tie spacing not greater than the least of 16 times the longitudinal "
         "bar diameter, 48 times the transverse (tie) bar diameter, and the "
         "smallest member dimension. Provided clear spacing, provided "
@@ -2639,7 +2847,19 @@ RULE_BG_TRANS_TIE_SPACING_001 = RuleReference(
         "the smallest member dimension are REQUIRED typed inputs (never "
         "assumed). PASS only when both limits are satisfied; a violated "
         "limit -> FAIL. Visually re-verified 2026-10-06 (page-466 evidence "
-        "JPG; OCR misread 16x/48x as 6x/8x)."
+        "JPG; OCR misread 16x/48x as 6x/8x). The (الف) aggregate factor was "
+        "re-read from the primary page image on 2026-10-21: the clause prints "
+        "«فاصله‌ی آزاد حداقل ۱/۳۳ برابر حداکثر قطر اسمی سنگ دانه», and «۱/۳۳» "
+        "is the Persian DECIMAL notation for 1.33 (the explicit multiplier word "
+        "«برابر» = 'times' follows it), NOT 'one third'. It is the identical "
+        "token, with the identical multiplier word and the identical aggregate "
+        "quantity, that Clause 9-21-2-1-1(پ) prints and that this repository "
+        "already implements as (4/3)*d_agg "
+        "(BG-DETAIL-LONG-SPACING-001). The implemented factor 4/3 = 1.3333... is "
+        ">= the printed 1.33, so the limit is never less restrictive than the "
+        "printed value. Evidence: phase2f-source-442-472/p466-full-14x.png, "
+        "p466-clause-2-3-12x.png, p466-clause-2-3-14x-cropped.png. "
+        "See docs/ENGINEERING_TRANSVERSE_CLEAR_SPACING_FACTOR_AUDIT_2026-10-21.md."
     ),
     execution_allowed=True,
     blocked_reason=None,
@@ -2650,21 +2870,22 @@ RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001 = RuleReference(
     rule_id="BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001",
     title="Seismic Tie Spacing — High-Ductility (Special) Beams",
     category=RuleCategory.CODE_RULE,
-    status=VerificationStatus.VERIFIED,
+    status=VerificationStatus.VERIFY_PENDING,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
-    pdf_page=400,
-    printed_page=383,
-    clause_or_equation="Clause 9-20-6-3-ب (Printed p. 383 / PDF p. 400)",
+    pdf_page=383,
+    printed_page=363,
+    clause_or_equation="Clause 9-20-6-2-3-2-ب (Printed p. 363 / PDF p. 383)",
     symbolic_formula=(
         "s_cc_max = min(h/4, 6*d_b_long (f_y<=420 MPa), "
         "5*d_b_long (f_y=520 MPa, not bundled), 150 mm); "
         "s_cc_provided <= s_cc_max -> PASS"
     ),
     description=(
-        "Clause 9-20-6-3-ب tie spacing for high-ductility (special) beams: "
+        "Clause 9-20-6-2-3-2-ب tie spacing for high-ductility (special) beams: "
         "centre-to-centre tie spacing must not exceed the least of one-quarter "
-        "the section height h, six times the smallest longitudinal bar diameter "
+        "the effective section height (source wording: یک چهارم ارتفاع موثر مقطع), "
+        "six times the smallest longitudinal bar diameter "
         "d_b for steels with f_y <= 420 MPa, five times d_b for steels with "
         "f_y = 520 MPa (excluding bundled longitudinal bars) and 150 mm. "
         "The section height h_mm, the smallest longitudinal bar diameter, "
@@ -2672,12 +2893,37 @@ RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001 = RuleReference(
         "the provided centre-to-centre spacing are REQUIRED typed inputs "
         "(never assumed). Steel grades between 420 and 520 MPa are outside "
         "both verified yield-stress branches and deterministically BLOCKED "
-        "(never interpolated). Visually verified from the committed Mabhas 9, "
+        "(never interpolated). "
+        "BLOCKED PENDING DEFINITION (VERIFY_PENDING; execution_allowed=False): the "
+        "first limit term is the source's effective section height (یک چهارم ارتفاع "
+        "موثر مقطع). Mabhas 9's own symbols/definitions section (9-2-2 علائم "
+        "اختصاری, PDF pp. 36-37 / printed folios 16-17) defines h as 'ضخامت، ارتفاع "
+        "یا عمق کلی یک عضو' (overall member thickness/height/depth) and defines "
+        "every effective section dimension as an effective DEPTH (عمق موثر — e.g. d "
+        "in the shear chapter), but contains NO entry for 'ارتفاع موثر مقطع'. The "
+        "governing source therefore neither defines this quantity nor selects between "
+        "h, d and any other measure, so the implemented h/4 term cannot be represented "
+        "as verified. The rule is fail-closed until the term is defined by the source; "
+        "the record and the engine arithmetic are retained unchanged for re-verification. "
+        "Visually verified from the committed Mabhas 9, "
         "1399 5th ed. evidence scan phase2f-source-442-472 (footer-confirmed "
-        "Printed p. 383 / PDF p. 400, OCR page-383) @ df8067a, re-read 2026-10-09."
+        "Printed p. 363 / PDF p. 383, OCR page-383) @ df8067a, re-read 2026-10-09; "
+        "definitional re-check 2026-10-18."
     ),
-    execution_allowed=True,
-    blocked_reason=None,
+    execution_allowed=False,
+    blocked_reason=(
+        "Clause 9-20-6-2-3-2-ب limits the tie spacing to one-quarter of the source's "
+        "'effective section height' (ارتفاع موثر مقطع). Mabhas 9 does not define that "
+        "quantity: its symbols/definitions section (9-2-2 علائم اختصاری, PDF pp. 36-37 "
+        "/ printed folios 16-17) defines h as the overall member height "
+        "('ضخامت، ارتفاع یا عمق کلی یک عضو') and defines all effective section "
+        "dimensions as effective depths (عمق موثر, e.g. d), with no 'ارتفاع موثر مقطع' "
+        "entry anywhere in the code. The requirement's quantity is therefore undefined "
+        "and cannot be mapped to section_height_mm without guessing. The implemented "
+        "h/4 term is the more permissive of the plausible readings (h/4 > d/4 if the "
+        "term means effective depth), so executing it as verified could under-reinforce. "
+        "UNVERIFIED_RULE_BLOCKED until the source defines the term."
+    ),
     dependencies=(),
 )
 
@@ -2685,32 +2931,64 @@ RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001 = RuleReference(
     rule_id="BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001",
     title="Seismic Tie Spacing — Medium-Ductility Beams",
     category=RuleCategory.CODE_RULE,
-    status=VerificationStatus.VERIFIED,
+    status=VerificationStatus.VERIFY_PENDING,
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=373,
-    printed_page=373,
-    clause_or_equation="Clause 9-20-5-3 (Printed p. 373 / PDF p. 373)",
+    printed_page=353,
+    clause_or_equation="Clause 9-20-5-2-3-2 (Printed p. 353 / PDF p. 373)",
     symbolic_formula=(
-        "s_cc_max = min(h/4, 8*d_b_long, 24*d_tie, 200 mm); "
+        "s_cc_max = min(h/4, 8*d_b_long, 24*d_tie, 300 mm); "
         "tie_dia >= 8 mm; s_cc_provided <= s_cc_max -> PASS"
     ),
     description=(
-        "Clause 9-20-5-3 tie spacing and diameter for medium-ductility seismic "
+        "Clause 9-20-5-2-3-2 tie spacing and diameter for medium-ductility seismic "
         "beams: (الف) tie diameter must not be less than 8 mm; (ب) centre-to-centre "
-        "tie spacing must not exceed the least of one-quarter the section height h, "
-        "eight times the smallest longitudinal bar diameter d_b, twenty-four times "
-        "the tie diameter d_tie, and 200 mm. The section height h_mm, the smallest "
-        "longitudinal bar diameter d_b, the tie diameter d_tie, and the provided "
-        "centre-to-centre spacing are REQUIRED typed inputs (never assumed). "
-        "This rule applies ONLY when the beam is in a medium-ductility moment frame; "
-        "it is not applicable to ordinary or high-ductility (special) frames. "
-        "Visually verified from the committed Mabhas 9, 1399 5th ed. evidence scan "
-        "phase2f-source-442-472 (footer-confirmed Printed p. 373, OCR page-373) "
-        "@ df8067a, re-read 2026-10-09."
+        "tie spacing must not exceed the least of one-quarter the effective section "
+        "height (source wording: یک چهارم ارتفاع موثر مقطع), eight times the smallest "
+        "longitudinal bar diameter d_b, twenty-four times the tie diameter d_tie, and "
+        "300 mm. The section height h_mm, the smallest longitudinal bar diameter d_b, "
+        "the tie diameter d_tie, and the provided centre-to-centre spacing are "
+        "REQUIRED typed inputs (never assumed). This rule applies ONLY when the beam "
+        "is in a medium-ductility moment frame; it is not applicable to ordinary or "
+        "high-ductility (special) frames. "
+        "BLOCKED PENDING DEFINITION (VERIFY_PENDING; execution_allowed=False): the "
+        "first limit term is the source's effective section height (یک چهارم ارتفاع "
+        "موثر مقطع). Mabhas 9's own symbols/definitions section (9-2-2 علائم "
+        "اختصاری, PDF pp. 36-37 / printed folios 16-17) defines h as 'ضخامت، ارتفاع "
+        "یا عمق کلی یک عضو' (overall member thickness/height/depth) and defines "
+        "every effective section dimension as an effective DEPTH (عمق موثر — e.g. d "
+        "in the shear chapter), but contains NO entry for 'ارتفاع موثر مقطع'. The "
+        "governing source therefore neither defines this quantity nor selects between "
+        "h, d and any other measure, so the implemented h/4 term cannot be represented "
+        "as verified. The rule is fail-closed until the term is defined by the source; "
+        "the record and the engine arithmetic are retained unchanged for re-verification. "
+        "Clause identity and the 300 mm limit were pixel-re-verified 2026-10-18 "
+        "against the primary scan (PDF p. 373 / printed folio 353): the clause token "
+        "reads 9-20-5-2-3-2 (not 9-20-5-3) and the limit reads 300 (the OCR's 200 is "
+        "the document's systematic Arabic-indic 3 -> 2 misread). The 9-20-5-2-3-2 "
+        "clause identifier and the 300 mm limit remain source-confirmed; only the "
+        "effective-height term keeps the rule non-executable. "
+        "Originally visually verified from the committed Mabhas 9, 1399 5th ed. "
+        "evidence scan phase2f-source-442-472 (footer-confirmed Printed p. 353, "
+        "OCR page-373) @ df8067a, re-read 2026-10-09."
     ),
-    execution_allowed=True,
-    blocked_reason=None,
+    execution_allowed=False,
+    blocked_reason=(
+        "Clause 9-20-5-2-3-2-ب limits the tie spacing to one-quarter of the source's "
+        "'effective section height' (ارتفاع موثر مقطع). Mabhas 9 does not define that "
+        "quantity: its symbols/definitions section (9-2-2 علائم اختصاری, PDF pp. 36-37 "
+        "/ printed folios 16-17) defines h as the overall member height "
+        "('ضخامت، ارتفاع یا عمق کلی یک عضو') and defines all effective section "
+        "dimensions as effective depths (عمق موثر, e.g. d), with no 'ارتفاع موثر مقطع' "
+        "entry anywhere in the code. The 300 mm limit, the 8*d_b and 24*d_tie terms and "
+        "the 8 mm minimum tie diameter are source-confirmed (clause identity "
+        "9-20-5-2-3-2 pixel-re-verified 2026-10-18), but the effective-height term is "
+        "undefined and cannot be mapped to section_height_mm without guessing. The "
+        "implemented h/4 term is the more permissive of the plausible readings "
+        "(h/4 > d/4 if the term means effective depth), so executing it as verified "
+        "could under-reinforce. UNVERIFIED_RULE_BLOCKED until the source defines the term."
+    ),
     dependencies=(),
 )
 
@@ -2816,15 +3094,26 @@ RULE_BG_TRANS_SPIRAL_SPACING_001 = RuleReference(
     printed_page=448,
     clause_or_equation="Clause 9-21-6-3-1 (Printed p. 448 / PDF p. 468)",
     symbolic_formula=(
-        "clear spacing >= max(d_agg/3, 25 mm); pitch <= 75 mm"
+        "clear spacing >= max((4/3)*d_agg, 25 mm); pitch <= 75 mm"
     ),
     description=(
         "Clause 9-21-6-3-1 spiral spacing: (الف) clear spacing at least the "
-        "greater of one third of the largest aggregate size and 25 mm; (ب) "
+        "greater of 1.33 times the largest aggregate size and 25 mm; (ب) "
         "pitch at most 75 mm. Provided clear spacing, provided pitch, and "
         "aggregate size are REQUIRED typed inputs. PASS only when both "
         "limits are satisfied; a violated limit -> FAIL. Visually "
-        "re-verified 2026-10-06 (page-468 evidence JPG)."
+        "re-verified 2026-10-06 (page-468 evidence JPG). The (الف) aggregate "
+        "factor was re-read from the primary page image on 2026-10-21: the "
+        "clause prints «حداقل ۱/۳۳ برابر اندازه‌ی بزرگ‌ترین سنگ‌دانه و ۲۵ "
+        "میلی‌متر», and «۱/۳۳» is the Persian DECIMAL notation for 1.33 (the "
+        "explicit multiplier word «برابر» = 'times' follows it), NOT 'one "
+        "third'. The companion '25 mm' term is the same term Clause "
+        "9-21-2-1-1(الف) pairs with the (4/3)*d_agg aggregate term, and this "
+        "clause explicitly cross-references those longitudinal clear-spacing "
+        "clauses. The implemented factor 4/3 = 1.3333... is >= the printed "
+        "1.33, so the limit is never less restrictive than the printed value. "
+        "Evidence: phase2f-source-442-472/h12-p468-full-6x.png. "
+        "See docs/ENGINEERING_TRANSVERSE_CLEAR_SPACING_FACTOR_AUDIT_2026-10-21.md."
     ),
     execution_allowed=True,
     blocked_reason=None,
@@ -2954,8 +3243,8 @@ RULE_BG_TRANS_SEISMIC_HOOK_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=442,
-    printed_page=442,
-    clause_or_equation="Clause 9-21-2-2-4 (Printed p. 442 / PDF p. 442)",
+    printed_page=422,
+    clause_or_equation="Clause 9-21-2-2-4 (Printed p. 422 / PDF p. 442)",
     symbolic_formula=(
         "seismic hook: bend >= 135 deg (>= 90 deg for circular دورگیر); "
         "straight extension >= 6*d_b OR >= 75 mm"
@@ -3128,10 +3417,10 @@ RULE_BG_TRANS_STANDARD_HOOK_001 = RuleReference(
     jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE,
     source_document=SOURCE_MABHAS_9,
     pdf_page=443,
-    printed_page=443,
+    printed_page=423,
     clause_or_equation=(
-        "Clause 9-21-2-2-2 & 9-21-2-2-3 (Printed p. 442 / PDF p. 442) with "
-        "Table 9-21-2 (Printed p. 443 / PDF p. 443)"
+        "Clause 9-21-2-2-2 & 9-21-2-2-3 (Printed p. 422 / PDF p. 442) with "
+        "Table 9-21-2 (Printed p. 423 / PDF p. 443)"
     ),
     symbolic_formula=(
         "90 deg or 135 deg standard hook: d_b 10-16 mm -> inner bend dia >= "
@@ -3757,6 +4046,13 @@ _ALL_RULES_TUPLE: Tuple[RuleReference, ...] = (
     RULE_BG_TRANS_TORSION_TIE_WIRE_ROUTE_001,
     # Phase 2F Stage H.8 — tie-anchor joist (پ) branch split
     RULE_BG_TRANS_TIE_ANCHOR_JOIST_STD_HOOK_001,
+    # Structural integrity — Clause 9-11-6-6-1 perimeter beams (verified)
+    RULE_BG_INTEG_PERIMETER_001,
+    # Support continuation — Clauses 9-11-6-3-1 / 9-11-6-3-2 (verified)
+    RULE_BG_SUPPORT_POS_001,
+    RULE_BG_ANCH_SUPPORT_001,
+    # Flexural bar extension — Clause 9-11-6-2-4 (verified)
+    RULE_BG_FLEX_EXT_001,
     # Isolated Mostofinejad reference rules
     RULE_BG_MOST_5_46,
     RULE_BG_MOST_5_47,
@@ -3768,6 +4064,7 @@ _ALL_RULES_TUPLE: Tuple[RuleReference, ...] = (
     RULE_BG_MOST_5_55,
     RULE_BG_MOST_5_56,
     RULE_BG_MOST_5_61,
+    RULE_BG_MOST_CSA_RHO_001,
     # Blocked Mostofinejad rules
     RULE_BG_MOST_5_44,
     RULE_BG_MOST_5_45,

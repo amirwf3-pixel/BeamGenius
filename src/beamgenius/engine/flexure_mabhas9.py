@@ -17,6 +17,7 @@ Explicitly Blocked Unverified Flexural Paths:
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
 
@@ -258,7 +259,7 @@ def evaluate_minimum_flexural_reinforcement(
 ) -> CalculationTraceStep:
     """Evaluate Mabhas 9 Minimum Flexural Reinforcement (BG-FLEX-MIN-001).
 
-    Formula (Mabhas 9, PDF p. 220, Printed p. 199, Clause 9-11-5-1-1 / 9-11-5-1-2):
+    Formula (Mabhas 9, PDF p. 220, Printed p. 200, Clause 9-11-5-1-1 / 9-11-5-1-2):
         As,min = max(0.25 * sqrt(f'c) * bw * d / fy, 1.4 * bw * d / fy)
 
     Constraints & Governance:
@@ -1571,6 +1572,12 @@ def evaluate_mabhas9_flexural_capacity(
         epsilon_t = BG_FLEX_EPSILON_CU * (dt_mm - c_mm) / c_mm
         fs_mpa = min(es_mpa * max(epsilon_t, 0.0), fy_mpa)
 
+    # Equivalent stress-block depth ratios (reported for source traceability:
+    # Mostofinejad Vol. 1 Example 5-1 prints a/d_t and a_tcl/d_t as its
+    # geometric tension-controlled check, printed pp. 193).
+    a_over_dt = a_mm / dt_mm
+    a_over_dt_max_tc = a_max_tc_mm / dt_mm
+
     phi, strain_regime = _compute_phi_and_regime(epsilon_t, epsilon_ty)
     raw_inputs["strain_regime"] = strain_regime
 
@@ -1590,6 +1597,7 @@ def evaluate_mabhas9_flexural_capacity(
         "c_over_dt_max_tc": c_over_dt_max_tc,
         "c_max_tc_mm": c_max_tc_mm,
         "a_max_tc_mm": a_max_tc_mm,
+        "a_over_dt_max_tc": a_over_dt_max_tc,
         "as_max_tc_mm2": as_max_tc_mm2,
         "rho_max_tc": rho_max_tc,
         "as_provided_mm2": resolved_as_provided,
@@ -1597,6 +1605,7 @@ def evaluate_mabhas9_flexural_capacity(
         "c_mm": c_mm,
         "a_mm": a_mm,
         "c_over_dt": c_mm / dt_mm,
+        "a_over_dt": a_over_dt,
         "epsilon_t": epsilon_t,
         "fs_mpa": fs_mpa,
         "tension_force_n": tension_force_n,
@@ -1787,6 +1796,84 @@ def run_mabhas9_flexural_workflow(
 # ============================================================================
 
 
+@dataclass(frozen=True)
+class AsRequiredSolution:
+    """The design-mode solution of the As,req inverse problem.
+
+    The fields are the quantities the reference methodology prints in its
+    design sequence (Mostofinejad Vol. 1 Sec. 5-6: ``R_n``, ``m``, ``rho``),
+    so that the production trace can be compared with the source step by step
+    and not only by its final area.
+
+    - ``rn_mpa`` is ``R_n = M_u / (phi * bw * d^2)`` [MPa];
+    - ``m_ratio`` is ``m = f_y / (alpha_0 * f'c)`` [dimensionless];
+    - ``rho_required`` is ``rho = A_s,req / (bw * d)`` [dimensionless];
+    - ``discriminant`` is the quadratic's discriminant
+      ``1 - 2 m R_n / f_y``, which must be non-negative for a real solution;
+    - ``as_required_mm2`` is the resulting area [mm^2] (``nan`` when the
+      discriminant is negative, i.e. the demand exceeds the tension-controlled
+      capacity of the section).
+    """
+
+    as_required_mm2: float
+    rn_mpa: float
+    m_ratio: float
+    rho_required: float
+    discriminant: float
+
+
+def solve_as_required_design(
+    bw_mm: float,
+    d_mm: float,
+    fc_prime_mpa: float,
+    fy_mpa: float,
+    mu_nmm: float,
+    alpha_0: float,
+    phi: float,
+) -> AsRequiredSolution:
+    """Solve the As,req inverse problem and return the full design sequence.
+
+    This is the single implementation of the closed-form solution; it returns
+    the intermediate quantities the reference prints alongside the area, so
+    that the caller reports them from the solver itself rather than
+    recomputing them (which could drift).
+    """
+    m = fy_mpa / (alpha_0 * fc_prime_mpa)
+    rn = mu_nmm / (phi * bw_mm * d_mm * d_mm)
+    discriminant = 1.0 - 2.0 * m * rn / fy_mpa
+
+    # Numerically stable computation of the smaller root to avoid cancellation:
+    # As = (bw*d/m) * [1 - sqrt(D)]
+    # is algebraically equivalent to (for D > 0), because
+    # (1 - sqrt(D)) = (1 - D)/(1 + sqrt(D)) = (2*m*rn/fy)/(1 + sqrt(D)):
+    # As = (bw*d) * [2*rn/(fy*(1 + sqrt(D)))]   (avoiding subtraction of close numbers)
+    if discriminant >= 0.0:
+        sqrt_d = math.sqrt(discriminant)
+        as_req = (bw_mm * d_mm / m) * (1.0 - sqrt_d)
+        # Numerical guard: if 1 - sqrt(D) is extremely small relative to 1,
+        # use the alternative form to reduce cancellation error.
+        if 1.0 - sqrt_d < 1e-14 and 1.0 + sqrt_d > 0.0:
+            as_req = (bw_mm * d_mm) * (2.0 * rn / (fy_mpa * (1.0 + sqrt_d)))
+        rho_required = as_req / (bw_mm * d_mm)
+        return AsRequiredSolution(
+            as_required_mm2=as_req,
+            rn_mpa=rn,
+            m_ratio=m,
+            rho_required=rho_required,
+            discriminant=discriminant,
+        )
+
+    # Should never reach here if caller validated the discriminant;
+    # returning negative signals an invalid discriminant.
+    return AsRequiredSolution(
+        as_required_mm2=float("nan"),
+        rn_mpa=rn,
+        m_ratio=m,
+        rho_required=float("nan"),
+        discriminant=discriminant,
+    )
+
+
 def solve_as_required_quadratic(
     bw_mm: float,
     d_mm: float,
@@ -1812,27 +1899,19 @@ def solve_as_required_quadratic(
     Returns the physically meaningful smaller root (tension-controlled design).
     Caller must ensure the discriminant is non-negative and that all parameters
     are valid; this function never validates inputs — it is a pure mathematical solver.
+
+    The full design sequence (``R_n``, ``m``, ``rho``) is available from
+    :func:`solve_as_required_design`, which this function delegates to.
     """
-    m = fy_mpa / (alpha_0 * fc_prime_mpa)
-    rn = mu_nmm / (phi * bw_mm * d_mm * d_mm)
-    discriminant = 1.0 - 2.0 * m * rn / fy_mpa
-
-    # Numerically stable computation of the smaller root to avoid cancellation:
-    # As = (bw*d/m) * [1 - sqrt(D)]
-    # is algebraically equivalent to (for D > 0):
-    # As = (bw*d/m) * [2*rn/(fy*(1 + sqrt(D)))]   (avoiding subtraction of close numbers)
-    if discriminant >= 0.0:
-        sqrt_d = math.sqrt(discriminant)
-        as_req = (bw_mm * d_mm / m) * (1.0 - sqrt_d)
-        # Numerical guard: if 1 - sqrt(D) is extremely small relative to 1,
-        # use the alternative form to reduce cancellation error.
-        if 1.0 - sqrt_d < 1e-14 and 1.0 + sqrt_d > 0.0:
-            as_req = (bw_mm * d_mm / m) * (2.0 * rn / (fy_mpa * (1.0 + sqrt_d)))
-        return as_req
-
-    # Should never reach here if caller validated the discriminant;
-    # returning negative signals an invalid discriminant.
-    return float("nan")
+    return solve_as_required_design(
+        bw_mm=bw_mm,
+        d_mm=d_mm,
+        fc_prime_mpa=fc_prime_mpa,
+        fy_mpa=fy_mpa,
+        mu_nmm=mu_nmm,
+        alpha_0=alpha_0,
+        phi=phi,
+    ).as_required_mm2
 
 
 def evaluate_mabhas9_as_required(
@@ -1859,15 +1938,16 @@ def evaluate_mabhas9_as_required(
     4. Compute As,min via ``evaluate_minimum_flexural_reinforcement`` (existing verified).
     5. As,design = max(As,req, As,min).
     6. Independently verify tension-controlled condition (epsilon_t >= epsilon_ty + 0.003)
-       using the existing ``evaluate_mabhas9_strain_and_ductility_limit``.
-    7. Independently verify capacity (phi*Mn >= Mu) using the existing
-       ``evaluate_mabhas9_flexural_capacity`` with As,design.
+       and capacity (phi*Mn >= Mu) using the existing
+       ``evaluate_mabhas9_flexural_capacity`` with As,design. The capacity evaluator
+       computes epsilon_t from strain compatibility and reports it via
+       ``intermediate_values["epsilon_t_verified"]`` and ``phi_mn_nmm``.
 
     Architecture decisions:
     - phi is NOT hard-coded to 0.90 in the solver. The quadratic is solved under the
       assumption of tension-controlled behaviour (phi = 0.90). After obtaining As,req,
-      the independent strain/ductility check (step 6) validates that the resulting
-      section actually satisfies epsilon_t >= epsilon_ty + 0.003.
+      the independent strain/ductility check (step 6, via evaluate_mabhas9_flexural_capacity)
+      validates that the resulting section actually satisfies epsilon_t >= epsilon_ty + 0.003.
     - If the demand Mu is so large that even As,max (tension-controlled) would be
       required, the rule returns FAIL with MAX_REINFORCEMENT_EXCEEDS_TENSION_CONTROLLED.
     - As,req is never overwritten by As,min — both are reported separately.
@@ -1906,6 +1986,16 @@ def evaluate_mabhas9_as_required(
             outcome=EvaluationOutcome.JURISDICTION_BLOCKED,
             diagnostics=(jur_diag,),
             message=jur_diag.message,
+        )
+
+    # 1b. Central registry/gatekeeper enforcement
+    #    BG-FLEX-RECT-REQ-AS-001 must not be accepted as a code-compliant design
+    #    until its source evidence is visually verified. The gatekeeper is the
+    #    single enforcement point; this call replaces the previous bypass.
+    gate = evaluate_rule_gate(rule_id, active_jurisdiction=jurisdiction_mode)
+    if not gate.allowed:
+        return gate.to_blocked_trace_step(
+            normalized_inputs=raw_inputs, unit="mm^2"
         )
 
     # 2. Deterministic input validation
@@ -1972,6 +2062,46 @@ def evaluate_mabhas9_as_required(
     raw_inputs["d_effective_mm"] = d_mm
     raw_inputs["d_resolution_source"] = d_res.source
 
+    # 3b. Configuration gate: T- and L-sections have no verified flanged
+    #     flexural-capacity decomposition, so an independent capacity/strain
+    #     verification of a computed As,req is impossible for them. Without
+    #     this gate the rule solved the rectangular inverse problem and then
+    #     fell through to a PASS whose verification intermediates were empty
+    #     (raising a formatting error on phi_mn=None). It now returns the same
+    #     deterministic UNVERIFIED_RULE_BLOCKED as the capacity evaluator
+    #     (BG-FLEX-TBEAM-CAP-001 / BG-FLEX-LBEAM-CAP-001) instead of either
+    #     crashing or advertising an unverified design. Silent fallback to
+    #     rectangular behaviour is prohibited.
+    if geometry.section_type in (SectionType.T_SECTION, SectionType.L_SECTION):
+        flanged_diag = EngineeringDiagnostic(
+            code="FLANGED_SECTION_FLEXURAL_RESISTANCE_UNVERIFIED",
+            severity=DiagnosticSeverity.BLOCK,
+            message=(
+                f"Required tension reinforcement is blocked for "
+                f"{geometry.section_type.value} ({rule_id}): the flanged-section "
+                f"flexural capacity decomposition is not yet verified in "
+                f"docs/VERIFIED_RULES.md, so the independent capacity/strain "
+                f"verification of As,req cannot be performed. Silent fallback to "
+                f"rectangular behaviour is prohibited."
+            ),
+            rule_id=rule_id,
+            field_name="section_type",
+            required_verification=(
+                "Visually verify Mabhas 9 T- and L-beam flanged flexural capacity "
+                "decomposition rules and register in docs/VERIFIED_RULES.md."
+            ),
+        )
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values={"d_effective_mm": d_mm},
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+            diagnostics=(flanged_diag,),
+            message=flanged_diag.message,
+        )
+
     # 4. Compute Mabhas 9 stress-block parameters via existing verified helper
     alpha_0, beta_1 = _compute_alpha0_beta1(concrete.fc_prime_mpa)
     epsilon_ty = rebar.fy_mpa / rebar.es_mpa
@@ -1996,7 +2126,7 @@ def evaluate_mabhas9_as_required(
     # This is the design-mode phi; it is validated independently in step 7.
     assert mu_nmm is not None
     mu_nmm_val: float = mu_nmm
-    as_req_mm2 = solve_as_required_quadratic(
+    design_solution = solve_as_required_design(
         bw_mm=geometry.bw_mm,
         d_mm=d_mm,
         fc_prime_mpa=concrete.fc_prime_mpa,
@@ -2005,15 +2135,54 @@ def evaluate_mabhas9_as_required(
         alpha_0=alpha_0,
         phi=BG_FLEX_PHI_TENSION_CONTROLLED,
     )
+    as_req_mm2 = design_solution.as_required_mm2
+    # The design sequence is reported in the order the reference methodology
+    # prints it (R_n, m, rho, A_s) so that the trace can be compared with the
+    # source step by step and not only by its final area.
+    intermediates["rn_mpa"] = design_solution.rn_mpa
+    intermediates["m_ratio"] = design_solution.m_ratio
+    intermediates["rho_required"] = design_solution.rho_required
+    intermediates["quadratic_discriminant"] = design_solution.discriminant
 
     if not math.isfinite(as_req_mm2) or as_req_mm2 <= 0.0:
+        # The closed-form quadratic has no real root: the factored moment
+        # exceeds the largest moment this section can develop at all.
+        #
+        # At the discriminant limit (1 - 2*m*Rn/fy = 0) the root is
+        # As = bw*d/m, i.e. a = As*fy/(alpha_0*f'c*bw) = d: the compression
+        # block would fill the whole effective depth and the lever arm would
+        # be d/2. The maximum developable moment is therefore
+        #     Mu_max = phi * alpha_0 * f'c * bw * d^2 / 2
+        # which is NOT the tension-controlled capacity: that limit is reached
+        # earlier, at a = beta_1*c_max < d, and is reported as FAIL by the
+        # forward verification below.
+        #
+        # The demand is a perfectly well-formed factored moment, so this is a
+        # KNOWN NEGATIVE engineering outcome - the section is too small - and
+        # it is reported as FAIL. Reporting it as INVALID_INPUT would blame
+        # the caller's input for what is a section-size problem, and it would
+        # make the status discontinuous across the boundary: demands just
+        # below Mu_max are already FAIL.
+        mu_max_developable_nmm = (
+            BG_FLEX_PHI_TENSION_CONTROLLED
+            * alpha_0
+            * concrete.fc_prime_mpa
+            * geometry.bw_mm
+            * d_mm
+            * d_mm
+            / 2.0
+        )
         diag = EngineeringDiagnostic(
-            code="INVALID_DISCRIMINANT_AS_REQUIRED",
+            code="REQUIRED_STEEL_AREA_UNREACHABLE",
             severity=DiagnosticSeverity.ERROR,
             message=(
-                f"Closed-form quadratic for As,req produced a non-positive result "
-                f"({as_req_mm2} mm^2). This indicates Mu ({mu_nmm_val:.2f} N*mm) exceeds "
-                f"the maximum tension-controlled capacity of the given section."
+                f"The factored moment Mu ({mu_nmm_val:.2f} N*mm) exceeds the "
+                f"largest moment this section can develop "
+                f"(phi*alpha_0*f'c*bw*d^2/2 = {mu_max_developable_nmm:.2f} N*mm, "
+                f"the limit at which the required tension steel would fill the "
+                f"whole effective depth). The section is too small for the "
+                f"demand: enlarge bw or h, or reduce Mu. The demand itself is "
+                f"a valid factored moment."
             ),
             rule_id=rule_id,
             field_name="mu_nmm",
@@ -2024,7 +2193,7 @@ def evaluate_mabhas9_as_required(
             intermediate_values=intermediates,
             final_result=None,
             unit="mm^2",
-            outcome=EvaluationOutcome.INVALID_INPUT,
+            outcome=EvaluationOutcome.FAIL,
             diagnostics=(diag,),
             message=diag.message,
         )
@@ -2068,6 +2237,36 @@ def evaluate_mabhas9_as_required(
     computed_epsilon_t = cap_intermediates.get("epsilon_t", None)
     phi_mn = cap_intermediates.get("phi_mn_nmm", None)
     as_max_tc = cap_intermediates.get("as_max_tc_mm2", None)
+
+    # The independent capacity/strain verification is the only thing that makes
+    # As,req defensible as a tension-controlled design. If that verification did
+    # not actually run (the capacity evaluator returned a blocked/unsupported
+    # step, leaving no phi*Mn / epsilon_t evidence), the required area must NOT
+    # be advertised as PASS. This guard is defensive: the reachable trigger was
+    # the flanged-section case, now gated above; it keeps the invariant explicit
+    # so a future evaluator change cannot silently bypass verification.
+    if phi_mn is None or computed_epsilon_t is None:
+        no_verify_diag = EngineeringDiagnostic(
+            code="INDEPENDENT_VERIFICATION_UNAVAILABLE",
+            severity=DiagnosticSeverity.BLOCK,
+            message=(
+                f"Independent capacity/strain verification for rule '{rule_id}' "
+                f"did not produce usable evidence (capacity evaluator outcome "
+                f"'{cap_step.outcome.value}'). The required steel area cannot be "
+                f"accepted as a verified tension-controlled design."
+            ),
+            rule_id=rule_id,
+        )
+        return CalculationTraceStep.from_rule(
+            RULE_BG_FLEX_RECT_REQ_AS_001,
+            normalized_inputs=raw_inputs,
+            intermediate_values=intermediates,
+            final_result=None,
+            unit="mm^2",
+            outcome=EvaluationOutcome.UNVERIFIED_RULE_BLOCKED,
+            diagnostics=(no_verify_diag,),
+            message=no_verify_diag.message,
+        )
 
     intermediates["phi_verified"] = computed_phi
     intermediates["epsilon_t_verified"] = computed_epsilon_t if computed_epsilon_t is not None else 0.0

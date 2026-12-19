@@ -9,7 +9,7 @@ footer-confirmed Printed pp. 443-450 / PDF pp. 463-470):
 - ``BG-TRANS-CLOSED-TIE-LAP-001``: two-U-tie closed-tie leg lap >= anchorage/3,
   full-depth lap sufficient when depth >= 450 mm and force/leg < 40 kN
   (9-21-6-1-8),
-- ``BG-TRANS-TIE-SPACING-001``: tie clear spacing >= d_agg/3 and c-c spacing <=
+- ``BG-TRANS-TIE-SPACING-001``: tie clear spacing >= (4/3)*d_agg and c-c spacing <=
   min(16*db_long, 48*db_trans, smallest member dim) (9-21-6-2-1),
 - ``BG-TRANS-TIE-DIA-001``: minimum tie diameter 10 mm (db_long <= 32 mm) /
   12 mm (db_long >= 34 mm or bundled); 32 < db_long < 34 mm -> BLOCKED
@@ -17,7 +17,7 @@ footer-confirmed Printed pp. 443-450 / PDF pp. 463-470):
 - ``BG-TRANS-RECT-TIE-001``: laterally-unrestrained longitudinal bar clear
   spacing <= 150 mm from the nearest restrained longitudinal bar (9-21-6-2-4-ب),
 - ``BG-TRANS-CIRC-TIE-001``: circular-tie end overlap >= 150 mm (9-21-6-2-5-الف),
-- ``BG-TRANS-SPIRAL-SPACING-001``: spiral clear spacing >= max(d_agg/3, 25 mm)
+- ``BG-TRANS-SPIRAL-SPACING-001``: spiral clear spacing >= max((4/3)*d_agg, 25 mm)
   and pitch <= 75 mm (9-21-6-3-1),
 - ``BG-TRANS-SPIRAL-DIA-001``: spiral wire/bar diameter >= 10 mm (9-21-6-3-2),
 - ``BG-TRANS-SPIRAL-RATIO-001``: spiral volumetric ratio
@@ -28,9 +28,15 @@ footer-confirmed Printed pp. 443-450 / PDF pp. 463-470):
 - ``BG-TRANS-SPIRAL-LAP-001``: spiral lap splice length = max(k*d_b, 300 mm),
   k = 48 or 72 per Table 9-21-7 (9-21-6-3-6).
 - ``BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001``: high-ductility beam tie spacing
-  (Printed p. 383 / PDF p. 400).
+  (Clause 9-20-6-2-3-2-ب; Printed p. 363 / PDF p. 383). BLOCKED (VERIFY_PENDING,
+  execution_allowed=False): the source's first limit term, one-quarter of the
+  *effective* section height (ارتفاع موثر مقطع), is undefined by Mabhas 9, so the
+  evaluator deterministically returns UNVERIFIED_RULE_BLOCKED.
 - ``BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001``: medium-ductility beam tie spacing
-  (Printed p. 373 / PDF p. 373).
+  (Clause 9-20-5-2-3-2; Printed p. 353 / PDF p. 373). BLOCKED (VERIFY_PENDING,
+  execution_allowed=False) for the same undefined effective-height term; the
+  clause identity and the 300 mm / 8*d_b / 24*d_tie / 8 mm limits are
+  source-confirmed.
 
 Explicitly NOT promoted (kept BLOCKED / VERIFY_PENDING — out-of-scope
 dependencies or unresolved semantics; see the blocked sentinel rules
@@ -118,16 +124,45 @@ from beamgenius.registry.gatekeeper import GatekeeperDecision, evaluate_rule_gat
 
 
 # --- Clause 9-21-6-2-1 tie spacing (PDF p. 466 / Printed p. 446)
-BG_TRANS_TIE_CLEAR_AGG_DIVISOR: float = 3.0
+# Clause 9-21-6-2-1(الف) prints, verbatim:
+#   «الف- فاصله‌ی آزاد حداقل ۱/۳۳ برابر حداکثر قطر اسمی سنگ دانه.»
+# i.e. "the clear spacing shall be at least ۱/۳۳ times the maximum nominal
+# aggregate diameter".
+#
+# «۱/۳۳» is the PERSIAN DECIMAL NOTATION for 1.33 (Persian writes the decimal
+# separator as "/"), NOT "one third":
+#   * the explicit multiplier word «برابر» ("times") follows the token;
+#   * the IDENTICAL token with the IDENTICAL multiplier word and the IDENTICAL
+#     aggregate quantity in Clause 9-21-2-1-1(پ) is already VERIFIED in this
+#     repository and implemented as (4/3)*d_agg (see
+#     detailing_spacing_mabhas9.BG_DETAIL_LONG_SPACING_001_AGGREGATE_FACTOR);
+#   * read as a fraction the printed token would be 1/33, not 1/3 — the
+#     "one third" reading requires deleting a printed digit and is not a
+#     reading of the token at all.
+# The implemented factor is 4/3 = 1.3333... which is >= the printed 1.33, so
+# the implemented limit is never LESS restrictive than the printed value.
+# Source evidence: phase2f-source-442-472/p466-full-14x.png (PDF p. 466 /
+# printed folio 446); the same clause is rendered at 12x in
+# phase2f-source-442-472/p466-clause-2-3-12x.png and 14x in
+# phase2f-source-442-472/p466-clause-2-3-14x-cropped.png.
+BG_TRANS_TIE_CLEAR_AGG_FACTOR: float = 4.0 / 3.0
 BG_TRANS_TIE_CC_LONG_FACTOR: float = 16.0
 BG_TRANS_TIE_CC_TRANS_FACTOR: float = 48.0
 
-# --- Clause 9-20-6-3-ب seismic tie spacing for high-ductility beams
-# (PDF p. 400 / Printed p. 383). Verbatim visual read:
+# --- Clause 9-20-6-2-3-2-ب seismic tie spacing for high-ductility beams
+# (PDF p. 383 / Printed p. 363). Verbatim visual read:
 #   s_cc_max = min(h/4, 6*d_b_long (f_y <= 420 MPa),
 #                  5*d_b_long (f_y = 520 MPa, not bundled), 150 mm)
 # The 6*d_b / 5*d_b branches are keyed on the longitudinal bar yield strength;
 # 420 < f_y < 520 MPa is in neither branch and is deterministically BLOCKED.
+# BLOCKED PENDING DEFINITION (VERIFY_PENDING, execution_allowed=False): the
+# source's first term is one-quarter of the *effective* section height
+# (یک چهارم ارتفاع موثر مقطع). Mabhas 9's symbols/definitions section (9-2-2,
+# PDF pp. 36-37 / folios 16-17) defines h as 'ضخامت، ارتفاع یا عمق کلی یک عضو'
+# and defines every effective section dimension as a depth (عمق موثر, e.g. d),
+# with no 'ارتفاع موثر مقطع' entry. The quantity is therefore undefined, so the
+# constants below are retained for re-verification but the rule is fail-closed
+# and the evaluator returns UNVERIFIED_RULE_BLOCKED at the gate.
 BG_TRANS_SEISMIC_TIE_H_QUARTER_HEIGHT_DIVISOR: float = 4.0
 BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_LOW_FY: float = 6.0
 BG_TRANS_SEISMIC_TIE_H_LONG_FACTOR_HIGH_FY: float = 5.0
@@ -135,15 +170,27 @@ BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA: float = 420.0
 BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA: float = 520.0
 BG_TRANS_SEISMIC_TIE_H_MAX_SPACING_MM: float = 150.0
 
-# --- Clause 9-20-5-3 seismic tie spacing for medium-ductility beams
-# (PDF p. 373 / Printed p. 373). Verbatim visual read:
-#   α: 直径 ≥ 8 mm
-#   β:  s ≤ min(h/4, 8·d_b_long, 24·d_tie, 200 mm)
+# --- Clause 9-20-5-2-3-2 seismic tie spacing for medium-ductility beams
+# (PDF p. 373 / Printed p. 353). Clause identity and numeric limits were
+# pixel-re-verified 2026-10-18 from the primary scan: the clause token reads
+# 9-20-5-2-3-2 (not 9-20-5-3) and the last limit reads 300 mm (the OCR's
+# 200 mm is the document's systematic Arabic-indic 3 -> 2 misread).
+# Verbatim visual read:
+#   (الف) tie diameter >= 8 mm
+#   (ب)  s_cc <= min(1/4 x ارتفاع موثر مقطع [effective section height],
+#                    8*d_b_long, 24*d_tie, 300 mm)
+# BLOCKED PENDING DEFINITION (VERIFY_PENDING, execution_allowed=False): the source
+# writes the *effective* section height for the first term but never defines that
+# quantity; Mabhas 9's own symbols/definitions section (9-2-2, PDF pp. 36-37 /
+# folios 16-17) defines h as the overall member height and defines all effective
+# section dimensions as depths (عمق موثر, e.g. d), with no 'ارتفاع موثر مقطع'
+# entry. The implemented term stays section_height_mm / 4 but the rule is
+# fail-closed and the evaluator returns UNVERIFIED_RULE_BLOCKED at the gate.
 BG_TRANS_SEISMIC_TIE_M_MIN_TIE_DIA_MM: float = 8.0
 BG_TRANS_SEISMIC_TIE_M_QUARTER_HEIGHT_DIVISOR: float = 4.0
 BG_TRANS_SEISMIC_TIE_M_LONG_FACTOR: float = 8.0
 BG_TRANS_SEISMIC_TIE_M_TIE_FACTOR: float = 24.0
-BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM: float = 200.0
+BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM: float = 300.0
 
 # --- Clause 9-21-6-2-2 minimum tie diameter (PDF p. 466 / Printed p. 446)
 BG_TRANS_TIE_DIA_SMALL_MM: float = 10.0
@@ -158,7 +205,17 @@ BG_TRANS_RECT_TIE_UNRESTRAINED_MAX_CLEAR_MM: float = 150.0
 BG_TRANS_CIRC_TIE_MIN_OVERLAP_MM: float = 150.0
 
 # --- Clause 9-21-6-3-1 spiral spacing (PDF p. 468 / Printed p. 448)
-BG_TRANS_SPIRAL_CLEAR_AGG_DIVISOR: float = 3.0
+# Clause 9-21-6-3-1(الف) prints, verbatim:
+#   «الف- حداقل ۱/۳۳ برابر اندازه‌ی بزرگ‌ترین سنگ‌دانه و ۲۵ میلی‌متر.»
+# i.e. "at least ۱/۳۳ times the largest aggregate size and 25 mm".
+# Same Persian decimal ۱/۳۳ = 1.33 as Clause 9-21-6-2-1(الف) (see the tie
+# spacing block above for the full notation argument). Corroboration: the
+# companion "25 mm" term is the very term that Clause 9-21-2-1-1(الف) pairs
+# with the (4/3)*d_agg aggregate term, and Clause 9-21-6-3-1 explicitly
+# cross-references those longitudinal clear-spacing clauses.
+# Source evidence: phase2f-source-442-472/h12-p468-full-6x.png (PDF p. 468 /
+# printed folio 448).
+BG_TRANS_SPIRAL_CLEAR_AGG_FACTOR: float = 4.0 / 3.0
 BG_TRANS_SPIRAL_CLEAR_MIN_MM: float = 25.0
 BG_TRANS_SPIRAL_MAX_PITCH_MM: float = 75.0
 
@@ -775,9 +832,12 @@ def evaluate_tie_spacing(
     """Evaluate the tie spacing limits (BG-TRANS-TIE-SPACING-001).
 
     Verified source: Mabhas 9 (1399), Clause 9-21-6-2-1, PDF p. 466 /
-    Printed p. 446: (الف) clear spacing >= d_agg/3; (ب) centre-to-centre tie
-    spacing <= min(16*db_longitudinal, 48*db_transverse, smallest member
-    dimension). PASS only when both limits hold; a violated limit -> FAIL.
+    Printed p. 446: (الف) clear spacing >= (4/3)*d_agg — the source prints
+    «۱/۳۳ برابر حداکثر قطر اسمی سنگ دانه», i.e. the Persian DECIMAL 1.33
+    times the maximum nominal aggregate diameter, NOT "one third"; (ب)
+    centre-to-centre tie spacing <= min(16*db_longitudinal, 48*db_transverse,
+    smallest member dimension). PASS only when both limits hold; a violated
+    limit -> FAIL.
     """
     rule_id = RULE_BG_TRANS_TIE_SPACING_001.rule_id
     raw_inputs: Dict[str, ScalarInputValue] = {
@@ -885,7 +945,7 @@ def evaluate_tie_spacing(
     assert transverse_bar_diameter_mm is not None
     assert smallest_member_dimension_mm is not None
 
-    min_clear_required_mm = aggregate_size_mm / BG_TRANS_TIE_CLEAR_AGG_DIVISOR
+    min_clear_required_mm = aggregate_size_mm * BG_TRANS_TIE_CLEAR_AGG_FACTOR
     limit_16 = BG_TRANS_TIE_CC_LONG_FACTOR * longitudinal_bar_diameter_mm
     limit_48 = BG_TRANS_TIE_CC_TRANS_FACTOR * transverse_bar_diameter_mm
     max_cc_allowed_mm = min(limit_16, limit_48, smallest_member_dimension_mm)
@@ -911,7 +971,7 @@ def evaluate_tie_spacing(
             unit="mm",
             message=(
                 f"PASS: tie clear spacing {provided_clear_spacing_mm} mm >= "
-                f"{min_clear_required_mm} mm (d_agg/3) and c-c spacing "
+                f"{min_clear_required_mm} mm ((4/3)*d_agg) and c-c spacing "
                 f"{provided_center_to_center_spacing_mm} mm <= {max_cc_allowed_mm} mm "
                 "per Clause 9-21-6-2-1."
             ),
@@ -919,7 +979,8 @@ def evaluate_tie_spacing(
     reasons: List[str] = []
     if not clear_ok:
         reasons.append(
-            f"clear spacing {provided_clear_spacing_mm} mm < {min_clear_required_mm} mm (d_agg/3)"
+            f"clear spacing {provided_clear_spacing_mm} mm < {min_clear_required_mm} mm "
+            "((4/3)*d_agg)"
         )
     if not cc_ok:
         reasons.append(
@@ -1286,8 +1347,11 @@ def evaluate_spiral_spacing(
     """Evaluate the spiral spacing limits (BG-TRANS-SPIRAL-SPACING-001).
 
     Verified source: Mabhas 9 (1399), Clause 9-21-6-3-1, PDF p. 468 /
-    Printed p. 448: (الف) clear spacing >= max(d_agg/3, 25 mm); (ب) pitch
-    <= 75 mm. PASS only when both limits hold; a violated limit -> FAIL.
+    Printed p. 448: (الف) clear spacing >= max((4/3)*d_agg, 25 mm) — the source
+    prints «حداقل ۱/۳۳ برابر اندازه‌ی بزرگ‌ترین سنگ‌دانه و ۲۵ میلی‌متر»,
+    i.e. the Persian DECIMAL 1.33 times the largest aggregate size and 25 mm,
+    NOT "one third"; (ب) pitch <= 75 mm. PASS only when both limits hold; a
+    violated limit -> FAIL.
     """
     rule_id = RULE_BG_TRANS_SPIRAL_SPACING_001.rule_id
     raw_inputs: Dict[str, ScalarInputValue] = {
@@ -1350,7 +1414,7 @@ def evaluate_spiral_spacing(
     assert aggregate_size_mm is not None
 
     min_clear_required_mm = max(
-        aggregate_size_mm / BG_TRANS_SPIRAL_CLEAR_AGG_DIVISOR,
+        aggregate_size_mm * BG_TRANS_SPIRAL_CLEAR_AGG_FACTOR,
         BG_TRANS_SPIRAL_CLEAR_MIN_MM,
     )
     max_pitch_mm = BG_TRANS_SPIRAL_MAX_PITCH_MM
@@ -1372,7 +1436,7 @@ def evaluate_spiral_spacing(
             unit="mm",
             message=(
                 f"PASS: spiral clear spacing {provided_clear_spacing_mm} mm >= "
-                f"{min_clear_required_mm} mm (max of d_agg/3 and 25 mm) and pitch "
+                f"{min_clear_required_mm} mm (max of (4/3)*d_agg and 25 mm) and pitch "
                 f"{provided_pitch_mm} mm <= {max_pitch_mm} mm per Clause 9-21-6-3-1."
             ),
         )
@@ -1380,7 +1444,7 @@ def evaluate_spiral_spacing(
     if not clear_ok:
         reasons.append(
             f"clear spacing {provided_clear_spacing_mm} mm < {min_clear_required_mm} mm "
-            "(max of d_agg/3 and 25 mm)"
+            "(max of (4/3)*d_agg and 25 mm)"
         )
     if not pitch_ok:
         reasons.append(f"pitch {provided_pitch_mm} mm > {max_pitch_mm} mm")
@@ -5011,8 +5075,8 @@ def evaluate_tie_anchor_joist_std_hook(
     )
 
 
-# --- BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 (Clause 9-20-6-3-ب,
-# PDF p. 400 / Printed p. 383)
+# --- BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 (Clause 9-20-6-2-3-2-ب,
+# PDF p. 383 / Printed p. 363)
 def evaluate_seismic_tie_spacing_high(
     *,
     section_height_mm: Optional[float] = None,
@@ -5024,26 +5088,31 @@ def evaluate_seismic_tie_spacing_high(
 ) -> CalculationTraceStep:
     """Evaluate seismic tie spacing for high-ductility beams (BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001).
 
-    Verified source: Mabhas 9 (1399), Clause 9-20-6-3-ب, PDF p. 400 /
-    Printed p. 383: the centre-to-centre tie spacing in a high-ductility
-    (special) moment frame beam must not exceed the least of:
+    BLOCKED (VERIFY_PENDING, execution_allowed=False). This evaluator
+    deterministically returns UNVERIFIED_RULE_BLOCKED (diagnostic
+    UNVERIFIED_STATUS_BLOCKED) at the central gatekeeper before any
+    arithmetic runs. It never returns PASS or FAIL.
 
-      1. h / 4            (quarter of the section height),
-      2. 6 * d_b_long     for steels with f_y <= 420 MPa,
-      3. 5 * d_b_long     for steels with f_y = 520 MPa (excluding bundled bars),
-      4. 150 mm.
+    Reason: the source's first limit term is one-quarter of the *effective*
+    section height («یک چهارم ارتفاع موثر مقطع»). Mabhas 9 neither defines
+    that quantity nor maps it to section_height_mm: its symbols/definitions
+    section (9-2-2 علائم اختصاری, PDF pp. 36-37 / printed folios 16-17)
+    defines h as the overall member height and defines every effective
+    section dimension as a depth (عمق موثر, e.g. d), with no
+    «ارتفاع موثر مقطع» entry. The implemented h/4 term is the more
+    permissive of the plausible readings, so executing it as verified could
+    under-reinforce.
 
-    Steel grades with 420 < f_y < 520 MPa fall in neither verified
-    yield-stress branch and are deterministically BLOCKED (never
-    interpolated). The four required inputs — section height h_mm,
-    smallest longitudinal bar diameter d_b, longitudinal yield strength
-    f_y_mpa, the is_bundled flag, and the provided centre-to-centre spacing
-    — are REQUIRED typed inputs (never assumed or defaulted). Missing
-    inputs -> BLOCKED; malformed inputs -> INVALID_INPUT; a violated limit
-    -> FAIL; satisfaction -> PASS.
+    Verified source: Mabhas 9 (1399), Clause 9-20-6-2-3-2-ب, PDF p. 383 /
+    Printed p. 363. The source-confirmed limits (retained in the rule record
+    and the module constants, pending re-verification) are the least of
+    h/4, 6*d_b_long (f_y <= 420 MPa), 5*d_b_long (f_y = 520 MPa, not
+    bundled) and 150 mm. Steel grades with 420 < f_y < 520 MPa stay in
+    neither branch and are BLOCKED (never interpolated).
 
-    This rule is executable only under JurisdictionMode.MABHAS_9_COMPLIANCE;
-    the reference (Mostofinejad) jurisdiction returns JURISDICTION_BLOCKED.
+    The rule record and the arithmetic below are retained unchanged so the
+    rule can be re-promoted once the source defines the effective-height
+    term; the gate is what makes the block effective.
     """
     rule_id = RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
     raw_inputs: Dict[str, ScalarInputValue] = {
@@ -5067,7 +5136,7 @@ def evaluate_seismic_tie_spacing_high(
         field_name="section_height_mm",
         message=(
             "The section height h_mm is required for the h/4 seismic "
-            "tie-spacing limit of Clause 9-20-6-3-ب; it is never assumed. "
+            "tie-spacing limit of Clause 9-20-6-2-3-2-ب; it is never assumed. "
             "Missing required input -> BLOCKED."
         ),
         rule=rule,
@@ -5080,7 +5149,7 @@ def evaluate_seismic_tie_spacing_high(
         field_name="smallest_longitudinal_bar_diameter_mm",
         message=(
             "The smallest longitudinal bar diameter d_b is required for the "
-            "6*d_b / 5*d_b seismic tie-spacing limit of Clause 9-20-6-3-ب; "
+            "6*d_b / 5*d_b seismic tie-spacing limit of Clause 9-20-6-2-3-2-ب; "
             "it is never assumed. Missing required input -> BLOCKED."
         ),
         rule=rule,
@@ -5094,7 +5163,7 @@ def evaluate_seismic_tie_spacing_high(
         message=(
             "The longitudinal yield strength f_y is required to select the "
             "6*db (f_y <= 420 MPa) or 5*db (f_y = 520 MPa) branch of "
-            "Clause 9-20-6-3-ب; it is never assumed. Missing required input "
+            "Clause 9-20-6-2-3-2-ب; it is never assumed. Missing required input "
             "-> BLOCKED."
         ),
         rule=rule,
@@ -5107,7 +5176,7 @@ def evaluate_seismic_tie_spacing_high(
         field_name="provided_center_to_center_spacing_mm",
         message=(
             "The provided centre-to-centre tie spacing is required for the "
-            "Clause 9-20-6-3-ب check; it is never assumed. Missing required "
+            "Clause 9-20-6-2-3-2-ب check; it is never assumed. Missing required "
             "input -> BLOCKED."
         ),
         rule=rule,
@@ -5121,7 +5190,7 @@ def evaluate_seismic_tie_spacing_high(
                 "MISSING_IS_BUNDLED",
                 (
                     "Whether the longitudinal bars are bundled is required to "
-                    "select the 5*d_b branch of Clause 9-20-6-3-ب (bundled bars "
+                    "select the 5*d_b branch of Clause 9-20-6-2-3-2-ب (bundled bars "
                     "are excluded from the f_y = 520 MPa branch); it is never "
                     "assumed. Missing required input -> BLOCKED."
                 ),
@@ -5170,7 +5239,7 @@ def evaluate_seismic_tie_spacing_high(
                 _missing_input_diagnostic(
                     "SEISMIC_TIE_H_BUNDLED_520_NOT_SUPPORTED",
                     (
-                        "BLOCKED: Clause 9-20-6-3-ب applies the 5*d_b limit only "
+                        "BLOCKED: Clause 9-20-6-2-3-2-ب applies the 5*d_b limit only "
                         "to non-bundled longitudinal bars with f_y = 520 MPa; "
                         "bundled bars at f_y = 520 MPa fall in no verified branch "
                         "and are never interpolated."
@@ -5192,7 +5261,7 @@ def evaluate_seismic_tie_spacing_high(
                 _missing_input_diagnostic(
                     "SEISMIC_TIE_H_FY_IN_VERIFIED_BRANCH_GAP",
                     (
-                        f"BLOCKED: Clause 9-20-6-3-ب assigns 6*d_b to steels with "
+                        f"BLOCKED: Clause 9-20-6-2-3-2-ب assigns 6*d_b to steels with "
                         f"f_y <= {BG_TRANS_SEISMIC_TIE_H_FY_LOW_MPA} MPa and 5*d_b "
                         f"to steels with f_y = {BG_TRANS_SEISMIC_TIE_H_FY_HIGH_MPA} "
                         f"MPa (non-bundled); a yield strength of "
@@ -5240,7 +5309,7 @@ def evaluate_seismic_tie_spacing_high(
                 f"PASS: seismic tie spacing {provided_center_to_center_spacing_mm} "
                 f"mm <= {max_allowable_spacing} mm (min of h/4={limit_h_quarter} mm, "
                 f"{db_factor}*d_b={limit_6or5_db} mm [{fy_branch}], "
-                f"and 150 mm) per Clause 9-20-6-3-ب."
+                f"and 150 mm) per Clause 9-20-6-2-3-2-ب."
             ),
         )
     diag = EngineeringDiagnostic(
@@ -5249,7 +5318,7 @@ def evaluate_seismic_tie_spacing_high(
         message=(
             f"FAIL: seismic tie spacing {provided_center_to_center_spacing_mm} mm "
             f"exceeds the maximum allowed {max_allowable_spacing} mm per Clause "
-            f"9-20-6-3-ب (min of h/4={limit_h_quarter} mm, "
+            f"9-20-6-2-3-2-ب (min of h/4={limit_h_quarter} mm, "
             f"{db_factor}*d_b={limit_6or5_db} mm [{fy_branch}], and 150 mm)."
         ),
         rule_id=rule_id,
@@ -5265,7 +5334,7 @@ def evaluate_seismic_tie_spacing_high(
     )
 
 
-# --- BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 (Clause 9-20-5-3) ---
+# --- BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 (Clause 9-20-5-2-3-2) ---
 def evaluate_seismic_tie_spacing_medium(
     *,
     section_height_mm: Optional[float] = None,
@@ -5276,14 +5345,25 @@ def evaluate_seismic_tie_spacing_medium(
 ) -> CalculationTraceStep:
     """Evaluate seismic tie spacing for medium-ductility beams.
 
-    Source: Mabhas 9 (1399), Clause 9-20-5-3, Printed p. 373.
+    BLOCKED (VERIFY_PENDING, execution_allowed=False). This evaluator
+    deterministically returns UNVERIFIED_RULE_BLOCKED (diagnostic
+    UNVERIFIED_STATUS_BLOCKED) at the central gatekeeper before any
+    arithmetic runs. It never returns PASS or FAIL.
 
-    Requirements (all four must be satisfied):
-      1. Tie diameter >= 8 mm  (Clause 9-20-5-3-α)
-      2. Center-to-center spacing <= h/4
+    Reason: the source's first limit term is the effective section height
+    («ارتفاع موثر مقطع»), which Mabhas 9 does not define and does not map
+    to section_height_mm (see 9-2-2 علائم اختصاری, PDF pp. 36-37). The
+    implemented section_height_mm / 4 term is the more permissive of the
+    plausible readings, so executing it as verified could under-reinforce.
+
+    Source: Mabhas 9 (1399), Clause 9-20-5-2-3-2, Printed p. 353 (PDF p. 373).
+    The clause identity and the other limits are source-confirmed and retained
+    in the rule record and module constants for re-verification:
+      1. Tie diameter >= 8 mm  (Clause 9-20-5-2-3-2-الف)
+      2. Center-to-center spacing <= (effective section height)/4
       3. Center-to-center spacing <= 8 × d_b_long
       4. Center-to-center spacing <= 24 × d_tie
-      5. Center-to-center spacing <= 200 mm
+      5. Center-to-center spacing <= 300 mm  (source ۳۰۰; the OCR misread 200)
     """
     rule_id = RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
     raw_inputs: Dict[str, ScalarInputValue] = {
@@ -5305,7 +5385,7 @@ def evaluate_seismic_tie_spacing_medium(
         field_name="section_height_mm",
         message=(
             "Section height h is required to compute h/4 spacing limit "
-            "per Clause 9-20-5-3; it is never assumed."
+            "per Clause 9-20-5-2-3-2; it is never assumed."
         ),
         rule=rule, missing=missing, invalid=invalid)
     _require_positive(longitudinal_bar_diameter_mm,
@@ -5313,7 +5393,7 @@ def evaluate_seismic_tie_spacing_medium(
         field_name="longitudinal_bar_diameter_mm",
         message=(
             "Longitudinal bar diameter d_b is required for the 8×d_b spacing "
-            "limit per Clause 9-20-5-3; it is never assumed."
+            "limit per Clause 9-20-5-2-3-2; it is never assumed."
         ),
         rule=rule, missing=missing, invalid=invalid)
     _require_positive(tie_diameter_mm,
@@ -5321,7 +5401,7 @@ def evaluate_seismic_tie_spacing_medium(
         field_name="tie_diameter_mm",
         message=(
             "Tie diameter d_tie is required for both the minimum-diameter "
-            "check and the 24×d_tie spacing limit per Clause 9-20-5-3; "
+            "check and the 24×d_tie spacing limit per Clause 9-20-5-2-3-2; "
             "it is never assumed."
         ),
         rule=rule, missing=missing, invalid=invalid)
@@ -5344,7 +5424,7 @@ def evaluate_seismic_tie_spacing_medium(
     assert tie_diameter_mm is not None
     assert provided_spacing_mm is not None
 
-    # Step 1: tie diameter minimum (Clause 9-20-5-3-α)
+    # Step 1: tie diameter minimum (Clause 9-20-5-2-3-2-الف)
     min_tie_dia = BG_TRANS_SEISMIC_TIE_M_MIN_TIE_DIA_MM
     tie_dia_ok = tie_diameter_mm >= min_tie_dia
 
@@ -5352,8 +5432,8 @@ def evaluate_seismic_tie_spacing_medium(
     limit_h_quarter = section_height_mm / BG_TRANS_SEISMIC_TIE_M_QUARTER_HEIGHT_DIVISOR
     limit_8db = BG_TRANS_SEISMIC_TIE_M_LONG_FACTOR * longitudinal_bar_diameter_mm
     limit_24tie = BG_TRANS_SEISMIC_TIE_M_TIE_FACTOR * tie_diameter_mm
-    limit_200 = BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM
-    max_allowable = min(limit_h_quarter, limit_8db, limit_24tie, limit_200)
+    limit_300 = BG_TRANS_SEISMIC_TIE_M_MAX_SPACING_MM
+    max_allowable = min(limit_h_quarter, limit_8db, limit_24tie, limit_300)
     spacing_ok = provided_spacing_mm <= max_allowable
 
     intermediates: Dict[str, float] = {
@@ -5365,7 +5445,7 @@ def evaluate_seismic_tie_spacing_medium(
         "limit_h_quarter_mm": limit_h_quarter,
         "limit_8db_mm": limit_8db,
         "limit_24tie_mm": limit_24tie,
-        "limit_200_mm": limit_200,
+        "limit_300_mm": limit_300,
         "max_allowable_spacing_mm": max_allowable,
     }
 
@@ -5375,7 +5455,7 @@ def evaluate_seismic_tie_spacing_medium(
             severity=DiagnosticSeverity.ERROR,
             message=(
                 f"FAIL: tie diameter {tie_diameter_mm} mm is below the "
-                f"minimum 8 mm required by Clause 9-20-5-3-α."
+                f"minimum 8 mm required by Clause 9-20-5-2-3-2-الف."
             ),
             rule_id=rule_id,
             field_name="tie_diameter_mm",
@@ -5389,10 +5469,10 @@ def evaluate_seismic_tie_spacing_medium(
             severity=DiagnosticSeverity.ERROR,
             message=(
                 f"FAIL: provided spacing {provided_spacing_mm} mm exceeds the "
-                f"maximum allowed {max_allowable} mm per Clause 9-20-5-3-β "
+                f"maximum allowed {max_allowable} mm per Clause 9-20-5-2-3-2-ب "
                 f"(min of h/4={limit_h_quarter} mm, "
                 f"8*d_b={limit_8db} mm, "
-                f"24*d_tie={limit_24tie} mm, and 200 mm)."
+                f"24*d_tie={limit_24tie} mm, and 300 mm)."
             ),
             rule_id=rule_id,
             field_name="provided_spacing_mm",
@@ -5409,8 +5489,8 @@ def evaluate_seismic_tie_spacing_medium(
         message=(
             f"PASS: tie spacing {provided_spacing_mm} mm <= {max_allowable} mm "
             f"(min of h/4={limit_h_quarter} mm, 8*d_b={limit_8db} mm, "
-            f"24*d_tie={limit_24tie} mm, and 200 mm); "
+            f"24*d_tie={limit_24tie} mm, and 300 mm); "
             f"tie diameter {tie_diameter_mm} mm >= {min_tie_dia} mm, "
-            f"per Clause 9-20-5-3."
+            f"per Clause 9-20-5-2-3-2."
         ),
     )

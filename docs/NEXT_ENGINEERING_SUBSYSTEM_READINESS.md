@@ -43,7 +43,7 @@ Verified against the actual code, registry, tests and governance docs (not filen
 | 1c | Doubly-reinforced & T/L flanged capacity | **BLOCKED** | `BG-FLEX-RECT-DOUBLY-001`, `BG-FLEX-TBEAM-CAP-001`, `BG-FLEX-LBEAM-CAP-001` |
 | 2 | **Shear capacity (Vc, Vs, Vs,max, φVn ≥ Vu)** | **IMPLEMENTED + EXECUTABLE** | `BG-SHEAR-PHI-001`, `BG-SHEAR-VC-001`, `BG-SHEAR-VS-001`, `BG-SHEAR-VS-MAX-001`, `BG-SHEAR-MIN-001`, `BG-SHEAR-SPACING-001` |
 | 3 | **Torsion** | **BLOCKED / NOT STARTED** | `BG-TORSION-PENDING` only; `evaluate_torsion(...)` returns a blocked trace |
-| 4 | **Longitudinal reinforcement *selection*** | **NOT STARTED** | `rebar/catalog.py` is area math + deterministic enumeration only; `constructability_verified` is permanently `False` |
+| 4 | **Longitudinal reinforcement *selection*** | **IMPLEMENTED (project rule)** | approved project rule `BG-PROJ-SEL-001` (`docs/OPTIMIZATION_SPEC.md`): a deterministic lexicographic ranking of the arrangements that pass every mandatory check. The catalog remains area math + deterministic enumeration; `constructability_verified` is permanently `False` |
 | 5 | **Transverse reinforcement / stirrup *design*** | **PARTIAL** — checks implemented, selection not | 21 executable §9-21-6 rules (spacing, diameters, ties, spirals, extent, closed-tie lap, dorgir) + 5 frozen blockers |
 | 6 | **Development length** | **IMPLEMENTED + EXECUTABLE** | 8 rules (`BG-DEV-LENGTH-TENSION-001`, `…-TABLE-001`, `…-HOOKED-001`, `…-HEADED-001`, `BG-DEV-MECH-ANCHOR-001`, `…-WIRE-DEFORMED-001`, `…-WIRE-PLAIN-001`, `…-COMPRESSION-001`) |
 | 7 | **Lap splices** | **IMPLEMENTED (bars) / BLOCKED (wire)** | `BG-DEV-LAP-APPLIC-001`, `…-SPACING-001`, `…-TENSION-001`, `…-TENSION-DIFFDIA-001`, `…-COMPRESSION-001`, `…-COMPRESSION-DIFFDIA-001`, `BG-DEV-SPLICE-BEARING-001`; wire laps blocked |
@@ -51,14 +51,14 @@ Verified against the actual code, registry, tests and governance docs (not filen
 | 9 | **Detailing rules** | **IMPLEMENTED (broad)** | Bundle rules `BG-DETAIL-BUNDLE-001..008`, `BG-DETAIL-LONG-SPACING-001`, `BG-DETAIL-LAYER-SPACING-001`, `BG-DETAIL-COVER-001`, `BG-DETAIL-TRANS-DIA-001`, `BG-DETAIL-COMP-LAT-001` |
 | 10 | Cover | **IMPLEMENTED (partial)** | `BG-DETAIL-COVER-001`; bundled branch + corrosive Appendix 9-پ1 branches blocked |
 | 11 | Bar spacing | **IMPLEMENTED (partial)** | longitudinal clear spacing + layer spacing; **bundled branch blocked** |
-| 12 | **Anchorage / hooks** | **IMPLEMENTED (mostly)** | standard hook, seismic hook, hooked/headed development, tie anchors (partial), `BG-TRANS-DORGIR-001`; `BG-BENT-ANCHOR-PENDING` blocked |
-| 13 | Seismic detailing | **PARTIAL** | `BG-TRANS-SEISMIC-HOOK-001`, `BG-TRANS-TORSION-TIE-SEISMIC-HOOK-001`; Chapter 9-20 capacity design not verified |
+| 12 | **Anchorage / hooks** | **IMPLEMENTED (mostly)** | standard hook, seismic hook, hooked/headed development, tie anchors (partial), `BG-TRANS-DORGIR-001`; `BG-BENT-ANCHOR-PENDING` blocked. **The available-embedment datum is not defined in the verified record** (7 of 7 anchorage cases blocked; `beamgenius.engine.anchorage_mabhas9` records the governing clause, the missing definition, the required input and the required authority decision per case, and the report now carries that trace under `anchorage_evidence`), so `anchorage_verified` is `None` and `is_finalizable` is `False` on every run — this is the one blocker that no caller input can remove. **Update 2026-10-23:** the ONE case whose datum the source defines — Clause 9-11-6-3-3, item (ب) as corrected by the official errata item 20 — is now implemented as `BG-ANCH-SUPPORT-001`; with `support_anchorage_placement_length_mm` and `support_anchorage_bar_ends_confined` declared and the comparison passing, `anchorage_verified` is `True` and a design can be finalizable. The other anchorage cases above remain blocked. The ONE case whose datum and acceptance criterion are established (Clause 9-11-6-2-4) is applied to the recommended arrangement's **own** development length and reported per candidate (`flexural_extension_at_candidate_development_length`); it is a reported finding, never a gate. **The primary-methodology check (2026-10-21):** the Mostofinejad material already in the record contains **no** development-length/anchorage/cutoff treatment, so the primary methodology cannot supply the missing datum from it; the remaining gap is an **authority decision** (the physical start/end points of the available embedment, and the printed comparison of Clause 9-11-6-3-3) |
+| 13 | Seismic detailing | **PARTIAL** | `BG-TRANS-SEISMIC-HOOK-001`, `BG-TRANS-TORSION-TIE-SEISMIC-HOOK-001`; Chapter 9-20 capacity design not verified; the seismic tie-spacing rules (`…-MEDIUM-001` / `…-HIGH-001`) are VERIFY_PENDING because the source's "effective section height" term is undefined by Mabhas 9 (not relabelled verified). For **non-seismic** frames the general tie rules are VERIFIED and executable and reach PASS once the placement inputs (`is_bundled`, the finalized tie diameter and spacings) are supplied |
 | 14 | **Constructability verification** | **NOT STARTED** | every `RebarCatalogCandidate.constructability_verified is False` by construction |
 | 15 | Load / design-condition handling | **PARTIAL** | `mu_nmm`, `vu_n`, `tu_nmm`, `nu_n` accepted as caller inputs; no load-combination module |
 | 16 | **Section / material validation** | **IMPLEMENTED** | `domain/validation.py`; f′c ∈ [20, 70] MPa (Clause 9-3-3-3), fy ≤ 550 MPa (Table 9-4-4) |
 | 17 | Governing code checks | **IMPLEMENTED** | central `Gatekeeper` + `JurisdictionMode` (Mabhas 9 / Mostofinejad-methodology-only) |
-| 18 | **Rebar optimization / selection** | **NOT STARTED** | catalog is math-only by design |
-| 19 | **Beam design orchestration (end-to-end)** | **PARTIAL** | `run_mabhas9_beam_check(...)` aggregates **checks** into `BeamComplianceReport`; there is no design→layout workflow |
+| 18 | **Rebar optimization / selection** | **IMPLEMENTED (project rule)** | `BG-PROJ-SEL-001` (`docs/OPTIMIZATION_SPEC.md`) — a project-level preference, not a code rule. The minimum-steel floor `BG-FLEX-MIN-001` is now evaluated **per candidate at the candidate's own effective depth** and gates the recommendation (2026-10-21). The search-bound decision is recorded: `max_bars = 8` is **kept** as the default production search bound (a project-level practical-search preference, not a code requirement); the search is **not** exhaustive and is never described as exhaustive; the bounded-search diagnostics are preserved and an explicitly requested broader search remains available; the bound's effect on the recommendation is quantified with every recommendation (`selection_rationale.bounds_sensitivity`). **Open:** the bound *values* (measured: widening `max_bars` changes the recommendation in 8.2 % of swept designs, because the primary criterion — minimum excess steel — is truncated by the bound); **mixed-diameter arrangements are now fully verifiable** (2026-10-21: the verified development-length rule is applied once per distinct diameter and the layout's development length is the largest per-diameter value, and the clear-spacing derivation is exact for a mixed layout), but the mixed-diameter *search* remains an explicit opt-in (`allow_mixed_two_sizes=False` by default) because enabling it by default changes established recommendations and costs Example 5-6 main its agreement with Mostofinejad's own 4F30 selection (`docs/OPTIMIZATION_SPEC.md` section 4.1, `docs/ENGINEERING_MIXED_DIAMETER_DEVELOPMENT_LENGTH_2026-10-21.md`); no monetary cost model exists, so the policy optimises steel area only |
+| 19 | **Beam design orchestration (end-to-end)** | **PARTIAL** | `run_mabhas9_beam_check(...)` aggregates **checks** into `BeamComplianceReport`; the design workflow (`run_design_orchestration`) enumerates candidates, applies the candidate-specific minimum-steel gate and the approved ranking policy `BG-PROJ-SEL-001`. The As-required rule `BG-FLEX-RECT-REQ-AS-001` now reports the reference design sequence (`R_n`, `m`, `rho`) in its trace and is validated against the **visually verified** Mostofinejad Example 5-6 pages (2026-10-21), including the forward round trip, the tension-controlled boundary and the over-reinforced failure case |
 
 **Structural observation (`NEW FINDING`).** The engine is a **verification** system: it can
 decide whether a *given* layout complies. The chain
@@ -157,17 +157,18 @@ target area exists. It is the correct **third** step, not the next one.
 | φ / regime (tension-controlled φ = 0.90) | Clauses 9-7-4-1…-4-4; Table 9-7-2; Eqs. (9-7-10-الف/ب) | 107–109 | 16–18 | **Not in package** |
 | Design strength φMn ≥ Mu | Clause 9-8-1-4, Eq. (9-8-1-الف) | 112 | 21 | **Not in package** |
 | Tension-controlled / ductility limit | Clauses 9-8-2-2-2/-2-2-3, 9-11-2-3 | 107–109, 132 | 16–18, 41 | **Not in package** |
-| Minimum flexural steel (+ 4/3 waiver) | Clauses 9-11-5-1-1…-1-3 | 199 | 220 | **Not in package** |
+| Minimum flexural steel (+ 4/3 waiver) | Clauses 9-11-5-1-1…-1-3 | 200 | 220 | **Not in package** |
 | Material bounds | Clause 9-3-3-3 (f′c 20–70 MPa); Table 9-4-4 (fy ≤ 550 MPa) | — | — | Recorded verified |
 | **Equivalent diameter (Candidate 2 linchpin)** | Clause 9-21-5-6 | **442** | **462** | **In package — re-verified this stage** |
 
-**`NEW FINDING` (citation defect).** Clause **9-21-5-6** is printed on **p. 442 / PDF p. 462**
-— footers read directly this stage (`page-462.jpg` footer = «۴۴۲»). Both
-`src/beamgenius/engine/detailing_bundle_mabhas9.py:1142` and `docs/VERIFIED_RULES.md:1209`
-record it as **PDF p. 463**. The printed page and clause number are correct; the **PDF page
-is off by one**, consistent with the superseded `+21` page-offset lineage that
-`docs/PHASE2_SOURCE_VERIFICATION_MATRIX.md` §4B.5 already declares obsolete. **Not corrected
-here** (this commit is documentation-only); recorded for a future metadata correction.
+**`NEW FINDING` (citation defect — resolved 2026-10-18).** Clause **9-21-5-6** is printed on
+**p. 442 / PDF p. 462** — footers read directly this stage (`page-462.jpg` footer = «۴۴۲»).
+`src/beamgenius/engine/detailing_bundle_mabhas9.py` and `docs/VERIFIED_RULES.md` had recorded
+it as **PDF p. 463**. The printed page and clause number were correct; the **PDF page was off
+by one**, consistent with the superseded `+21` page-offset lineage that
+`docs/PHASE2_SOURCE_VERIFICATION_MATRIX.md` §4B.5 already declares obsolete. **Corrected in the
+2026-10-18 metadata reconciliation pass** — registry, docs, and the engine record now read
+**PDF p. 462 / printed p. 442** for §9-21-5-6.
 
 ---
 
@@ -176,7 +177,7 @@ here** (this commit is documentation-only); recorded for a future metadata corre
 | Layer | Status |
 | :-- | :-- |
 | The composing clauses (stress block, φ, ductility, capacity, As,min) | **VERIFIED** — promoted, executable, in the registry |
-| The **evidence pages** for those clauses | **VERIFY_PENDING (not in repository)** — Mabhas 9 flexure pages (printed 107–114, 132, 199; PDF 16–23, 41, 220) exist in **no** committed evidence package. The repo packages are: `phase2f-source-442-472` (on `origin/main`), `phase2f-source-948` (printed 66–69), `phase2f-source-11558` |
+| The **evidence pages** for those clauses | **VERIFY_PENDING (not in repository)** — Mabhas 9 flexure pages (printed 107–114, 132, 200; PDF 16–23, 41, 220) exist in **no** committed evidence package. The repo packages are: `phase2f-source-442-472` (on `origin/main`), `phase2f-source-948` (printed 66–69), `phase2f-source-11558` |
 | Mostofinejad Ch. 5 **design methodology** (the method for sizing reinforcement) | **VERIFIED_SOURCE_ONLY** per matrix (Eqs. 5-46…5-48 on printed 200 / PDF 211) — **also not in the repository** |
 | The selected subsystem itself | **NOT STARTED** — no rule, no rule ID, no code |
 
@@ -320,31 +321,32 @@ requirement.
 | Inputs are available | PASS — all inputs already exist as typed values |
 | No unresolved ambiguity affects correctness | PASS — scope restricted to the tension-controlled regime; outside → BLOCKED |
 | No unsupported assumption required | PASS — closed-form inversion of verified relations; no new code requirement |
-| Rule references are complete | **FAIL** — `BG-FLEX-RECT-REQ-AS-001` does not exist; its methodology basis (Mostofinejad Ch. 5) is not in the repository |
+| Rule references are complete | **PASS** — `BG-FLEX-RECT-REQ-AS-001` is implemented, registered (`registry/catalog.py:159`), exported (`engine/__init__.py:120`), gated (`gatekeeper.py`), and covered by regression tests (`tests/test_flexure_as_required.py`). |
 | Deterministic implementation contract is clear | PASS — §10 |
 
-**Two conditions fail ⇒ NOT IMPLEMENTATION READY.** Verdict:
-**`VERIFIED SUBSTRATE, PENDING SOURCE EVIDENCE`** — contract-complete, evidence-incomplete.
+**One condition fails (source evidence) ⇒ implementation complete, source-evidence pending.**
+**`VERIFIED SUBSTRATE, IMPLEMENTATION COMPLETE, SOURCE EVIDENCE PENDING`** — the rule is implemented and tested; promotion to production use awaits visual verification of the Mabhas 9 substrate pages.
 
 ---
 
 ## 15. Recommended Next Stage
 
-> **Stage H.24 — Flexural Design Source Acquisition & Verification, then implementation.**
+> **Stage H.24 — Flexural Design Source Acquisition & Verification.**
 >
-> 1. **Acquire/attach** the Mabhas 9 flexural pages (printed 107–114, 132, 199 / PDF
+> 1. **Acquire/attach** the Mabhas 9 flexural pages (printed 107–114, 132, 200 / PDF
 >    16–23, 41, 220) and the Mostofinejad Ch. 5 design-methodology pages (printed 200 /
 >    PDF 211) into a committed evidence package, exactly as `phase2f-source-11558` and
 >    `phase2f-source-948` were handled.
 > 2. **Visually verify** the substrate clauses and the design-methodology basis; record
 >    footers and page mapping (`PDF = printed + 20`).
 > 3. **Run the 12-condition promotion gate** for `BG-FLEX-RECT-REQ-AS-001`.
-> 4. **Only if the gate passes**, implement the rule + the round-trip guard, register it,
->    update `docs/VERIFIED_RULES.md` and the matrix, add the §13 tests, and run all gates.
+> 4. **If the gate passes**, update `docs/VERIFIED_RULES.md` and the matrix; no
+>    implementation work is needed (the rule is already implemented and tested).
 > 5. **Then** proceed to the bundle-integration stage (Candidate 2), and only afterwards to
 >    the constructability/selection layer (Candidate 5), which consumes `As,req`.
 >
-> **Do not** implement the flexural design rule before step 1–3 complete, and **do not**
+> **Do not** re-implement `BG-FLEX-RECT-REQ-AS-001` — it already exists. The remaining work
+> is source-evidence acquisition and visual verification, not implementation. **Do not**
 > reopen any frozen H.22 blocker as part of this sequence.
 
 ---
@@ -355,7 +357,7 @@ requirement.
 | :-- | :-- | :-- |
 | F1 | The engine can **check** but cannot **design**: no `As,req` computation exists anywhere; the rebar catalog's `target_area_mm2` has no producer | `NEW FINDING` |
 | F2 | `rebar/catalog.py`'s stated governance rationale ("…because bar spacing, cover, development, and detailing rules are not yet verified in `docs/VERIFIED_RULES.md`") is **factually stale** — those rules ARE verified (`BG-DETAIL-LONG-SPACING-001`, `BG-DETAIL-LAYER-SPACING-001`, `BG-DETAIL-COVER-001`, `BG-DEV-LENGTH-TENSION-001`). No behaviour is affected (`constructability_verified` stays `False`), but the docstring now misstates the reason | `NEW FINDING` — recommend a future metadata-only correction; **not** performed here |
-| F3 | §9-21-5-6 recorded as PDF p. 463 in `detailing_bundle_mabhas9.py:1142` and `VERIFIED_RULES.md:1209`; visually re-verified this stage as **PDF p. 462 / printed p. 442** | `NEW FINDING` — off-by-one from the superseded `+21` lineage; recommend a future metadata-only correction |
+| F3 | §9-21-5-6 was recorded as PDF p. 463 in `detailing_bundle_mabhas9.py:1142` and `VERIFIED_RULES.md:1209`; visually re-verified this stage as **PDF p. 462 / printed p. 442** | `NEW FINDING` — off-by-one from the superseded `+21` lineage; **resolved 2026-10-18** (metadata-only correction applied to the registry, docs, and engine records) |
 | F4 | §9-21-5-6's scope text — «در کنترل محدودیتهای فاصله، حداقل پوشش، … بند ۹-۲۱-۳-۲-۱ و … بند ۹-۲۱-۳-۲-۲» — is the verified basis for the future bundle-integration stage | `VERIFIED` (visually re-read this stage) |
 | F5 | Evidence packages present in the repository cover only printed 422–452 (Mabhas 9), printed 66–69 (Mabhas 9 §9-4-8) and ISIRI 11558 | `VERIFIED FACT` |
 

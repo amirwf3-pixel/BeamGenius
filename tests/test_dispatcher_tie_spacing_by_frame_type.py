@@ -4,11 +4,18 @@ This dispatcher is the single authoritative routing point for tie-spacing
 rules based on ``SeismicFrameType``. Tests verify routing correctness,
 input forwarding, diagnostic conventions, and safety guards.
 
-Routing map (Step 1):
+Routing map:
   - ``None``         → ``evaluate_tie_spacing`` (general, Clause 9-21-6-2-1)
   - ``ORDINARY``     → ``evaluate_tie_spacing`` (general, Clause 9-21-6-2-1)
-  - ``MEDIUM_DUCTILITY`` → ``evaluate_seismic_tie_spacing_medium`` (9-20-5-3)
-  - ``HIGH_DUCTILITY``   → ``evaluate_seismic_tie_spacing_high`` (9-20-6-3-ب)
+  - ``MEDIUM_DUCTILITY`` → ``evaluate_seismic_tie_spacing_medium`` (9-20-5-2-3-2) —
+    BLOCKED / VERIFY_PENDING, so the route always returns UNVERIFIED_RULE_BLOCKED
+  - ``HIGH_DUCTILITY``   → ``evaluate_seismic_tie_spacing_high`` (9-20-6-2-3-2-ب) —
+    BLOCKED / VERIFY_PENDING, so the route always returns UNVERIFIED_RULE_BLOCKED
+
+Both seismic rules were demoted on 2026-10-18 because the source's first limit
+term («ارتفاع موثر مقطع», the effective section height) is undefined by Mabhas 9.
+The dispatcher still routes correctly, but MEDIUM/HIGH can never PASS or FAIL
+until the term is defined and the rules are re-promoted.
 """
 
 from __future__ import annotations
@@ -22,6 +29,21 @@ from beamgenius.engine.transverse_reinforcement_mabhas9 import (
     RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001,
     RULE_BG_TRANS_TIE_SPACING_001,
 )
+
+
+def _assert_fail_closed(step: object, rule_id: str) -> None:
+    """The seismic tie-spacing routes must never report PASS/FAIL.
+
+    Both rules are VERIFY_PENDING with execution_allowed=False because the
+    source's effective-section-height term is undefined. Every MEDIUM/HIGH
+    call must therefore come back blocked at the central gatekeeper.
+    """
+    assert step.rule_id == rule_id  # type: ignore[attr-defined]
+    assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED  # type: ignore[attr-defined]
+    assert step.final_result is None  # type: ignore[attr-defined]
+    assert any(  # type: ignore[attr-defined]
+        d.code == "UNVERIFIED_STATUS_BLOCKED" for d in step.diagnostics
+    )
 
 
 # ============================================================================
@@ -98,9 +120,14 @@ class TestOrdinaryRoutesToGeneral:
 # ============================================================================
 
 class TestMediumDuctilityRouting:
-    """SeismicFrameType.MEDIUM_DUCTILITY → evaluate_seismic_tie_spacing_medium."""
+    """SeismicFrameType.MEDIUM_DUCTILITY → evaluate_seismic_tie_spacing_medium.
 
-    def test_medium_passes_with_full_inputs(self) -> None:
+    The medium rule is BLOCKED / VERIFY_PENDING (undefined effective section
+    height), so the route always returns a blocked step — never PASS/FAIL and
+    never one of the evaluator's own MISSING_* diagnostics.
+    """
+
+    def test_medium_blocks_with_full_inputs(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.MEDIUM_DUCTILITY,
             section_height_mm=600.0,
@@ -108,10 +135,9 @@ class TestMediumDuctilityRouting:
             tie_diameter_mm=12.0,
             provided_spacing_mm=150.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
-        assert step.outcome is EvaluationOutcome.PASS
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
-    def test_medium_fail_when_spacing_exceeds(self) -> None:
+    def test_medium_blocks_even_when_spacing_would_exceed(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.MEDIUM_DUCTILITY,
             section_height_mm=600.0,
@@ -119,8 +145,7 @@ class TestMediumDuctilityRouting:
             tie_diameter_mm=12.0,
             provided_spacing_mm=500.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
-        assert step.outcome is EvaluationOutcome.FAIL
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
     def test_medium_blocks_when_tie_diameter_missing(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -129,9 +154,7 @@ class TestMediumDuctilityRouting:
             longitudinal_bar_diameter_mm=30.0,
             provided_spacing_mm=150.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(d.code == "MISSING_TIE_DIAMETER" for d in step.diagnostics)
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
     def test_medium_blocks_when_section_height_missing(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -140,10 +163,10 @@ class TestMediumDuctilityRouting:
             tie_diameter_mm=12.0,
             provided_spacing_mm=150.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(d.code == "MISSING_SECTION_HEIGHT" for d in step.diagnostics)
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
-    def test_medium_passes_through_jurisdiction_mode(self) -> None:
+    def test_medium_blocked_under_mostofinejad_jurisdiction(self) -> None:
+        """Blocked by the status gate before jurisdiction is ever considered."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.MEDIUM_DUCTILITY,
             section_height_mm=600.0,
@@ -152,7 +175,7 @@ class TestMediumDuctilityRouting:
             provided_spacing_mm=150.0,
             jurisdiction_mode=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
         )
-        assert step.outcome is EvaluationOutcome.JURISDICTION_BLOCKED
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
 
 # ============================================================================
@@ -160,36 +183,38 @@ class TestMediumDuctilityRouting:
 # ============================================================================
 
 class TestHighDuctilityRouting:
-    """SeismicFrameType.HIGH_DUCTILITY → evaluate_seismic_tie_spacing_high."""
+    """SeismicFrameType.HIGH_DUCTILITY → evaluate_seismic_tie_spacing_high.
 
-    def test_high_passes_with_full_inputs_low_fy(self) -> None:
-        """f_y=400 MPa, non-bundled: 6*d_b branch."""
+    The high rule is BLOCKED / VERIFY_PENDING (undefined effective section
+    height), so the route always returns a blocked step — never PASS/FAIL and
+    never one of the evaluator's own MISSING_*/gap diagnostics.
+    """
+
+    def test_high_blocks_with_full_inputs_low_fy(self) -> None:
+        """f_y=400 MPa, non-bundled would hit the 6*d_b branch — now blocked."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
             section_height_mm=600.0,
             smallest_longitudinal_bar_diameter_mm=16.0,
             longitudinal_yield_strength_mpa=400.0,
             is_bundled=False,
-            provided_center_to_center_spacing_mm=96.0,  # 6*16=96, h/4=150, 150 -> min=96
+            provided_center_to_center_spacing_mm=96.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
-        assert step.outcome is EvaluationOutcome.PASS
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
-    def test_high_passes_with_full_inputs_520_non_bundled(self) -> None:
-        """f_y=520 MPa, non-bundled: 5*d_b branch."""
+    def test_high_blocks_with_full_inputs_520_non_bundled(self) -> None:
+        """f_y=520 MPa, non-bundled would hit the 5*d_b branch — now blocked."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
             section_height_mm=600.0,
             smallest_longitudinal_bar_diameter_mm=16.0,
             longitudinal_yield_strength_mpa=520.0,
             is_bundled=False,
-            provided_center_to_center_spacing_mm=80.0,  # 5*16=80, h/4=150, 150 -> min=80
+            provided_center_to_center_spacing_mm=80.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
-        assert step.outcome is EvaluationOutcome.PASS
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
     def test_high_blocks_when_is_bundled_is_none(self) -> None:
-        """is_bundled=None → the high evaluator returns UNVERIFIED_RULE_BLOCKED."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
             section_height_mm=600.0,
@@ -198,9 +223,7 @@ class TestHighDuctilityRouting:
             is_bundled=None,  # Not available in the model
             provided_center_to_center_spacing_mm=100.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(d.code == "MISSING_IS_BUNDLED" for d in step.diagnostics)
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
     def test_high_blocks_when_yield_strength_missing(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -211,12 +234,10 @@ class TestHighDuctilityRouting:
             is_bundled=False,
             provided_center_to_center_spacing_mm=100.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(
-            d.code == "MISSING_LONGITUDINAL_YIELD_STRENGTH" for d in step.diagnostics
-        )
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
-    def test_high_passes_through_jurisdiction_mode(self) -> None:
+    def test_high_blocked_under_mostofinejad_jurisdiction(self) -> None:
+        """Blocked by the status gate before jurisdiction is ever considered."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
             section_height_mm=600.0,
@@ -226,7 +247,7 @@ class TestHighDuctilityRouting:
             provided_center_to_center_spacing_mm=96.0,
             jurisdiction_mode=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
         )
-        assert step.outcome is EvaluationOutcome.JURISDICTION_BLOCKED
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
 
 # ============================================================================
@@ -234,7 +255,7 @@ class TestHighDuctilityRouting:
 # ============================================================================
 
 class TestHighIsBundledUnavailable:
-    """The high evaluator requires is_bundled; when None, BLOCKED."""
+    """The high rule is fail-closed regardless of is_bundled."""
 
     def test_is_bundled_none_returns_blocked_not_pass(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -245,12 +266,11 @@ class TestHighIsBundledUnavailable:
             is_bundled=None,
             provided_center_to_center_spacing_mm=96.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert step.final_result is None
-        assert any(d.code == "MISSING_IS_BUNDLED" for d in step.diagnostics)
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
     def test_is_bundled_true_520_returns_blocked(self) -> None:
-        """Bundled bars at f_y=520 MPa have no verified branch → BLOCKED."""
+        """Bundled bars at f_y=520 MPa were already unsupported; now the whole
+        rule is blocked at the status gate."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.HIGH_DUCTILITY,
             section_height_mm=600.0,
@@ -259,10 +279,7 @@ class TestHighIsBundledUnavailable:
             is_bundled=True,
             provided_center_to_center_spacing_mm=80.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(
-            d.code == "SEISMIC_TIE_H_BUNDLED_520_NOT_SUPPORTED" for d in step.diagnostics
-        )
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
 
 # ============================================================================
@@ -270,7 +287,11 @@ class TestHighIsBundledUnavailable:
 # ============================================================================
 
 class TestEmptyLongitudinalGroups:
-    """When no tension_rebar_groups are present, min/max bar diameter is None."""
+    """When no tension_rebar_groups are present, min/max bar diameter is None.
+
+    The seismic routes are blocked either way, so these cases must still come
+    back blocked rather than raising or silently passing.
+    """
 
     def test_high_blocks_without_bar_diameter(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -281,11 +302,7 @@ class TestEmptyLongitudinalGroups:
             is_bundled=False,
             provided_center_to_center_spacing_mm=96.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(
-            d.code == "MISSING_SMALLEST_LONGITUDINAL_BAR_DIAMETER"
-            for d in step.diagnostics
-        )
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
     def test_medium_blocks_without_bar_diameter(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -295,10 +312,7 @@ class TestEmptyLongitudinalGroups:
             tie_diameter_mm=12.0,
             provided_spacing_mm=150.0,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(
-            d.code == "MISSING_LONGITUDINAL_BAR_DIAMETER" for d in step.diagnostics
-        )
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
 
 # ============================================================================
@@ -306,7 +320,7 @@ class TestEmptyLongitudinalGroups:
 # ============================================================================
 
 class TestMissingStirrupLayout:
-    """When provided_spacing_mm is None, seismic evaluators BLOCK, not crash."""
+    """When provided_spacing_mm is None, seismic routes still BLOCK cleanly."""
 
     def test_medium_blocks_without_provided_spacing(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -316,8 +330,7 @@ class TestMissingStirrupLayout:
             tie_diameter_mm=12.0,
             provided_spacing_mm=None,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(d.code == "MISSING_PROVIDED_SPACING" for d in step.diagnostics)
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
     def test_high_blocks_without_provided_spacing(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -328,10 +341,7 @@ class TestMissingStirrupLayout:
             is_bundled=False,
             provided_center_to_center_spacing_mm=None,
         )
-        assert step.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-        assert any(
-            d.code == "MISSING_PROVIDED_CC_SPACING" for d in step.diagnostics
-        )
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
 
 # ============================================================================
@@ -444,7 +454,8 @@ class TestSpacingSemanticsDistinct:
 
     def test_medium_uses_provided_spacing_for_tie_not_longitudinal(self) -> None:
         """The medium evaluator receives provided_spacing_mm as tie cc spacing,
-        not longitudinal bar spacing. Verify it routes correctly."""
+        not longitudinal bar spacing. Verify it routes correctly and stays
+        fail-closed."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.MEDIUM_DUCTILITY,
             section_height_mm=600.0,
@@ -452,8 +463,8 @@ class TestSpacingSemanticsDistinct:
             tie_diameter_mm=12.0,
             provided_spacing_mm=150.0,
         )
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
-        assert step.outcome is EvaluationOutcome.PASS
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
+        assert step.normalized_inputs["provided_spacing_mm"] == 150.0
 
 
 # ============================================================================
@@ -540,7 +551,7 @@ class TestNormalizedInputsForwarding:
         assert ni["provided_center_to_center_spacing_mm"] == 96.0
 
     def test_jurisdiction_mode_is_passed_through_medium(self) -> None:
-        """Jurisdiction mode must be forwarded unchanged."""
+        """Jurisdiction mode is forwarded; the status gate blocks first."""
         step = evaluate_tie_spacing_by_frame_type(
             seismic_frame_type=SeismicFrameType.MEDIUM_DUCTILITY,
             section_height_mm=600.0,
@@ -549,9 +560,7 @@ class TestNormalizedInputsForwarding:
             provided_spacing_mm=150.0,
             jurisdiction_mode=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
         )
-        assert step.outcome is EvaluationOutcome.JURISDICTION_BLOCKED
-        # The gatekeeper blocked it — confirm the rule is the medium seismic rule
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
 
 # ============================================================================
@@ -634,8 +643,12 @@ class TestContinuousDesignCallSite:
 # ============================================================================
 
 class TestJurisdictionModeGovernance:
-    """Under MOSTOFINEJAD_METHODOLOGY_ONLY, all seismic tie-spacing evaluators
-    return JURISDICTION_BLOCKED (verified via the gatekeeper)."""
+    """Under MOSTOFINEJAD_METHODOLOGY_ONLY, all seismic tie-spacing routes block.
+
+    The general (non-seismic) rule blocks with JURISDICTION_BLOCKED. The two
+    seismic rules are already blocked by their VERIFY_PENDING status, so they
+    return UNVERIFIED_RULE_BLOCKED with code UNVERIFIED_STATUS_BLOCKED.
+    """
 
     def test_medium_jurisdiction_blocked(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -646,8 +659,7 @@ class TestJurisdictionModeGovernance:
             provided_spacing_mm=150.0,
             jurisdiction_mode=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
         )
-        assert step.outcome is EvaluationOutcome.JURISDICTION_BLOCKED
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_MEDIUM_001.rule_id)
 
     def test_high_jurisdiction_blocked(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(
@@ -659,8 +671,7 @@ class TestJurisdictionModeGovernance:
             provided_center_to_center_spacing_mm=96.0,
             jurisdiction_mode=JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
         )
-        assert step.outcome is EvaluationOutcome.JURISDICTION_BLOCKED
-        assert step.rule_id == RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id
+        _assert_fail_closed(step, RULE_BG_TRANS_SEISMIC_TIE_SPACING_HIGH_001.rule_id)
 
     def test_general_jurisdiction_blocked(self) -> None:
         step = evaluate_tie_spacing_by_frame_type(

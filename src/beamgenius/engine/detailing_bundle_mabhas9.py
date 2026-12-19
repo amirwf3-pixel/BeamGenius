@@ -88,27 +88,27 @@ from beamgenius.registry.catalog import (
 from beamgenius.registry.gatekeeper import GatekeeperDecision, evaluate_rule_gate
 
 # Constants tied to BG-DETAIL-BUNDLE-001 (Mabhas 9 Clause 9-21-5-1,
-# PDF p. 462 / Printed p. 441)
+# PDF p. 461 / Printed p. 441)
 BG_DETAIL_BUNDLE_001_MAX_BARS: int = 4
 
 # Constants tied to BG-DETAIL-BUNDLE-002 (Clause 9-21-5-2,
-# PDF p. 463 / Printed p. 442)
+# PDF p. 462 / Printed p. 442)
 BG_DETAIL_BUNDLE_002_COMPRESSED_MIN_TRANSVERSE_DIAMETER_MM: float = 12.0
 
 # Constants tied to BG-DETAIL-BUNDLE-003 (Clause 9-21-5-3,
-# PDF p. 463 / Printed p. 442)
+# PDF p. 462 / Printed p. 442)
 BG_DETAIL_BUNDLE_003_BEAM_MAX_BUNDLED_DB_MM: float = 34.0
 
 # Constants tied to BG-DETAIL-BUNDLE-004 (Clause 9-21-5-4,
-# PDF p. 463 / Printed p. 442)
+# PDF p. 462 / Printed p. 442)
 BG_DETAIL_BUNDLE_004_CUTOFF_STAGGER_FACTOR: int = 40
 
 # Constants tied to BG-DETAIL-BUNDLE-005 (Clause 9-21-5-5,
-# PDF p. 463 / Printed p. 442)
+# PDF p. 462 / Printed p. 442)
 BG_DETAIL_BUNDLE_005_MAX_BARS_PER_PLANE: int = 2
 
 # Constants tied to BG-DETAIL-BUNDLE_007/008 (Clauses 9-21-5-7/8,
-# PDF p. 463 / Printed p. 442): development/lap multiplier by bundle size
+# PDF p. 462 / Printed p. 442): development/lap multiplier by bundle size
 BG_DETAIL_BUNDLE_007_LD_MULTIPLIERS: Dict[int, float] = {
     2: 1.00,
     3: 1.20,
@@ -229,7 +229,7 @@ def evaluate_bundle_bar_count(
 ) -> CalculationTraceStep:
     """Evaluate the maximum bar count per bundle (BG-DETAIL-BUNDLE-001).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-1, PDF p. 462 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-1, PDF p. 461 /
     Printed p. 441: the number of bars in a bar bundle (group of bars
     acting as one unit) is limited to four (n_bundle <= 4).
 
@@ -313,7 +313,7 @@ def evaluate_bundle_transverse_reinforcement(
 ) -> CalculationTraceStep:
     """Evaluate bundle transverse reinforcement (BG-DETAIL-BUNDLE-002).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-2, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-2, PDF p. 462 /
     Printed p. 442: a bar bundle must be enclosed by transverse
     reinforcement; the transverse bars of bundles under compression must
     be at least 12 mm in diameter.
@@ -543,7 +543,7 @@ def evaluate_bundle_beam_bar_diameter(
 ) -> CalculationTraceStep:
     """Evaluate the beam bundle bar diameter prohibition (BG-DETAIL-BUNDLE-003).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-3, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-3, PDF p. 462 /
     Printed p. 442: in beams, bars with diameter larger than 34 mm are not
     permitted in bundles (beam-specific clause).
 
@@ -712,7 +712,7 @@ def evaluate_bundle_cutoff_stagger(
 ) -> CalculationTraceStep:
     """Evaluate bundle cutoff point staggering (BG-DETAIL-BUNDLE-004).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-4, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-4, PDF p. 462 /
     Printed p. 442: along the span of flexural members, the cutoff point
     of each bar of a bundle must be at least 40 bar diameters from the
     cutoff points of the other bars of the bundle.
@@ -944,7 +944,7 @@ def evaluate_bundle_plane_arrangement(
 ) -> CalculationTraceStep:
     """Evaluate the bundle bar plane arrangement limit (BG-DETAIL-BUNDLE-005).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-5, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-5, PDF p. 462 /
     Printed p. 442: in bundles with more than two bars, not all bar axes
     may lie in one plane, and at most two bars may lie in one plane,
     except at splice locations.
@@ -1139,7 +1139,7 @@ def evaluate_bundle_equivalent_diameter(
 ) -> CalculationTraceStep:
     """Evaluate the bundle equivalent bar diameter (BG-DETAIL-BUNDLE-006).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-6, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-6, PDF p. 462 /
     Printed p. 442: for checks whose calculation is based on bar diameter
     — spacing limits, minimum cover, confinement coefficient of
     Clause 9-21-3-2-1 and coating factor of Clause 9-21-3-2-2 — a bundle
@@ -1308,7 +1308,7 @@ def evaluate_bundle_development_length(
 ) -> CalculationTraceStep:
     """Evaluate the bundle development length multiplier (BG-DETAIL-BUNDLE-007).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-7, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-7, PDF p. 462 /
     Printed p. 442: the development length of bars in a bundle, in tension
     or compression, equals the single-bar development length for a 2-bar
     bundle, and is 20% and 33% greater for 3-bar and 4-bar bundles:
@@ -1419,7 +1419,7 @@ def evaluate_bundle_lap_splice(
 ) -> CalculationTraceStep:
     """Evaluate bundle lap splice constraints (BG-DETAIL-BUNDLE-008).
 
-    Verified source: Mabhas 9 (1399), Clause 9-21-5-8, PDF p. 463 /
+    Verified source: Mabhas 9 (1399), Clause 9-21-5-8, PDF p. 462 /
     Printed p. 442 (text continuing onto the following page):
 
     - the lap splice length of each bar in a bundle is computed from the

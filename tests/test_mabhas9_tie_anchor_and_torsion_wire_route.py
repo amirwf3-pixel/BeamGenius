@@ -581,9 +581,11 @@ def test_new_rules_are_registered_and_executable() -> None:
 
 def test_registry_counts_and_no_duplicates() -> None:
     all_rules = list_all_rules()
-    assert len(all_rules) == 124
-    assert len(list_mabhas9_executable_rules()) == 66
-    assert len(list_blocked_rules()) == 48
+    # 129 / 68 since BG-ANCH-SUPPORT-001 (Clause 9-11-6-3-3) was
+    # registered as VERIFIED + executable on 2026-10-23.
+    assert len(all_rules) == 129
+    assert len(list_mabhas9_executable_rules()) == 68
+    assert len(list_blocked_rules()) == 50
     ids = [r.rule_id for r in all_rules]
     assert len(ids) == len(set(ids))
 

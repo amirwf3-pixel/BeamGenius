@@ -20,6 +20,7 @@ from beamgenius.domain.enums import (
     EvaluationOutcome,
     JurisdictionMode,
     SteelGradeClass,
+    VerificationStatus,
     WireSurfaceClass,
 )
 from beamgenius.engine.development_length_mabhas9 import (
@@ -425,6 +426,47 @@ def test_hooked_missing_and_malformed() -> None:
     case["a_hs_mm2"] = float("nan")
     step2 = evaluate_dev_length_hooked(**case)
     assert step2.outcome is EvaluationOutcome.INVALID_INPUT
+
+
+# ============================================================================
+# Errata item 51 — Table 9-21-1 (longitudinal bars, printed p.421 / PDF p.441)
+# 90-degree hook straight extension l_ext: 4*d_b -> 12*d_b.
+#
+# BG-DEV-LENGTH-HOOKED-001 (Clause 9-21-3-3, longitudinal hooked anchorage)
+# computes Eq. (9-21-3) l_dh using Table 9-21-5 factors. It does NOT compute
+# hook straight-extension geometry and does not reference Table 9-21-1.
+# Therefore erratum item 51 (Table 9-21-1, longitudinal) does not change any
+# hooked-development calculation performed by this evaluator. BG-TRANS-STANDARD-
+# HOOK-001 (Table 9-21-2, transverse bars) is likewise unaffected because item 51
+# changes Table 9-21-1, not Table 9-21-2. No executable rule implements Table 9-21-1.
+# ============================================================================
+
+def test_hooked_rule_is_unaffected_by_erratum_item_51_table_9_21_1() -> None:
+    """BG-DEV-LENGTH-HOOKED-001 computes Eq. (9-21-3) l_dh only; no Table 9-21-1
+    hook-extension value enters the calculation. Item 51 (Table 9-21-1, l_ext
+    4*d_b -> 12*d_b for longitudinal 90-degree hooks) is therefore out of scope."""
+    rule = RULE_BG_DEV_LENGTH_HOOKED_001
+    # Registry metadata: Clause 9-21-3-3 (longitudinal), Table 9-21-5 factors.
+    assert "9-21-3-3" in rule.clause_or_equation
+    assert "Table 9-21-5" in rule.clause_or_equation
+    assert "Table 9-21-1" not in rule.clause_or_equation
+    assert "Table 9-21-1" not in rule.description
+    assert rule.dependencies == ()
+    assert rule.execution_allowed is True
+    assert rule.status is VerificationStatus.VERIFIED
+
+    # Evaluator computes Eq. (9-21-3) l_dh; no hook-extension (l_ext) input or
+    # intermediate value exists.
+    step = evaluate_dev_length_hooked(**_hooked_base())
+    assert step.outcome is EvaluationOutcome.COMPUTED
+    assert "ld_equation_mm" in step.intermediate_values
+    assert "ld_floor_mm" in step.intermediate_values
+    assert "ld_final_mm" in step.intermediate_values
+    assert "straight_extension" not in str(step.intermediate_values).lower()
+    assert "l_ext" not in str(step.intermediate_values).lower()
+    psi_c = 25.0 / 105.0 + 0.6
+    expected = (1.25 * psi_c) * (0.043 * 400 / 5.0) * 20.0 ** 1.5
+    assert step.final_result == pytest.approx(expected)
 
 
 # ============================================================================

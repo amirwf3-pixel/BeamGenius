@@ -110,6 +110,13 @@ on the acquired document — exactly the procedure that produced the reliable `+
 **Physical identity for acquisition (stable): printed pages 107–114, 132, 199, 200**
 (and, for worked-example cross-checks, printed 201–205).
 
+> **Resolution (2026-10-18 metadata reconciliation).** Footer inspection of the locally
+> held ATNasr Mabhas 9 (1399) PDF confirms the same uniform **+20** lineage for the shear /
+> min-steel rules; the `+21` pairs tabulated above were **mis-recorded printed pages**. They
+> are now corrected in the registry metadata, `docs/VERIFIED_RULES.md`, `docs/DESIGN_RULES.md`,
+> and `docs/PHASE2_SOURCE_VERIFICATION_MATRIX.md`: **printed 108 ↔ PDF 128, 120 ↔ 140,
+> 207 ↔ 227, 200 ↔ 220**. The `+21` row above is retained as the superseded lineage.
+
 ---
 
 ## 5. Mostofinejad Evidence

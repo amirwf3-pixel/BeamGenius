@@ -19,7 +19,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9
 PDF Page: 220
-Printed Page: 199
+Printed Page: 200
 Clause: 9-11-5-1-1 / 9-11-5-1-2
 
 Requirement:
@@ -245,6 +245,26 @@ and effective depth d, the required tensile reinforcement area As,req is:
    - φ × Mn ≥ Mu using `BG-FLEX-RECT-SINGLY-001`
    - εt ≥ εty + 0.003 (tension-controlled, Clause 9-11-2-3, φ = 0.90)
 
+7. Outcome vocabulary when the demand cannot be met by the section
+   (recorded 2026-10-21, no change to the equation or the acceptance
+   criteria):
+   - A demand for which the required steel would make the section
+     non-tension-controlled, or for which φ·Mn < Mu, is a **FAIL** — the
+     outcome is known and it is negative.
+   - A demand that exceeds the largest moment the section can develop at
+     all (the closed-form quadratic has no real root: at the discriminant
+     limit the required steel is As = bw·d/m, i.e. a = d, so the compression
+     block would fill the whole effective depth and Mu,max =
+     φ·α0·f'c·bw·d²/2) is **also a FAIL**. The factored moment is a valid
+     input; the section is too small. It was previously reported as
+     INVALID_INPUT with a diagnostic that wrongly attributed the outcome to
+     the tension-controlled capacity and mis-stated the input as invalid.
+   - `INVALID_INPUT` is reserved for a genuinely malformed input (a
+     non-positive or non-finite Mu).
+   - The design stage is a mandatory check, so when it fails the run reports
+     a DESIGN-scope FAILURE finalization blocker and the overall status is
+     FAIL; the failure is never reported as "nothing was evaluated".
+
 Evidence: phase2h-source-flexure-rendered/ — 7 Mabhas 9 pages (6 directly verified
 via footer, 4 sequence-verified via provenance chains) and 3 Mostofinejad pages
 (all directly verified via footer).
@@ -312,6 +332,7 @@ Units:
 - as_provided_mm2, as_max_tc_mm2: mm²
 - fc_prime_mpa, fy_mpa, es_mpa, fs_mpa: MPa
 - mn_nmm, phi_mn_nmm, mu_nmm: N·mm
+- c_over_dt, c_over_dt_max_tc, a_over_dt, a_over_dt_max_tc, rho_provided, rho_max_tc: dimensionless
 
 Exceptions / Blocked Conditions:
 
@@ -392,7 +413,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th Edition)
 PDF Page: 128, 130–131, 133, 140 (Design Excerpt PDF Pages: 16, 18–19, 21, 28)
-Printed Page: 107, 109–110, 112, 119
+Printed Page: 108, 110-111, 113, 120
 Clause: 9-7-4-1, Table 9-7-2 (Row 2), 9-7-4-5, 9-8-1-4 Eq. (9-8-1-ب), 9-8-4-1-1, 9-8-4-1-2 Eq. (9-8-8), 9-11-3-3, 9-11-4-3
 
 Formula / Requirement:
@@ -404,11 +425,17 @@ Formula / Requirement:
    Vn = Vc + Vs   [Eq. (9-8-8)]
    φ × Vn = φ × (Vc + Vs) ≥ Vu   [Eq. (9-8-1-ب)]
 
-3. Minimum shear reinforcement trigger threshold in beams (Clause 9-11-5-2-1):
+3. Minimum shear reinforcement trigger threshold in beams (Clause 9-11-5-2-1; corrected by the official fifth-edition errata, item 18, printed p. 200):
+   - Original printed form (superseded): Vu > 0.08 × φ × λ × sqrt(f'c) × bw × d_c
+   - Errata-corrected form (authoritative): Vu > 0.083 × φ × λ × sqrt(f'c) × bw × d
    - Standard beams not satisfying Table 9-11-2: minimum shear reinforcement Av,min is required where
-     Vu > 0.08 × φ × λ × sqrt(f'c) × bw × d
+     Vu > 0.083 × φ × λ × sqrt(f'c) × bw × d
    - Beams satisfying a Table 9-11-2 condition: minimum shear reinforcement Av,min is not required where
      Vu ≤ φ × Vc
+
+   Errata verification (2026-12-19): visually confirmed against the official Mabhas 9 fifth-edition errata sheet, page 2, item 18 (printed p. 200), `docs/source_evidence/mabhas9/termination/errata_2026-10-19/errata_p2_full_300dpi.png` (the same sheet records item 20 as evidence in `MANIFEST.json`). The sheet's original-text column reads `Vu > 0.08 φ λ √f'c bw d_c`; its correction column reads `Vu > 0.083 φ λ √f'c bw d`. The correction changes the coefficient from 0.08 to 0.083 and drops the `c` subscript from `d`; it retains the `φ` and `λ` factors. The original 0.08 / d_c form must not be used.
+
+   Implementation note (documentation-only cleanup, 2026-12-19): `src/beamgenius/engine/shear_mabhas9.py:899` defines the pre-existing constant `BG_SHEAR_VC_001_MIN_TRANSVERSE_COEFF = 0.08` in the `BG-SHEAR-VC-001` constants block. It is only defined in that module and re-exported by `engine/__init__.py` (import line 167, `__all__` line 242); no live calculation reads it. The executable minimum-shear rule `BG-SHEAR-MIN-001` implements the `(Av/s)min` expression and Table 9-11-2 exceptions; it does not consume this constant. The constant is therefore stale/misleading relative to errata item 18 (both its 0.08 value and its name/placement suggest a trigger that is not wired) and has been left untouched in this documentation closure to avoid changing engineering source or execution behavior. Reconciling or removing it, and any future demand-based trigger implementation, is deferred cleanup requiring a separate source-backed engineering change and regression test.
 
 Applicability:
 
@@ -433,7 +460,7 @@ Exceptions / Blocked Conditions:
 
 Verification Method:
 
-Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-7, 9-8, and 9-11, Complete PDF Pages 128, 130–131, 133, 140, Printed Pages 107, 109–110, 112, 119, Table 9-7-2 and Clauses 9-7-4-1, 9-7-4-5, 9-8-1-4, and 9-8-4-1).
+Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-7, 9-8, and 9-11, Complete PDF Pages 128, 130–131, 133, 140, Printed Pages 108, 110–111, 113, 120, Table 9-7-2 and Clauses 9-7-4-1, 9-7-4-5, 9-8-1-4, and 9-8-4-1).
 
 ---
 
@@ -443,7 +470,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th Edition)
 PDF Page: 76–77, 140–142, 218–221 (Design Excerpt PDF Pages: 28–30)
-Printed Page: 55–56, 119–121, 197–200
+Printed Page: 56-57, 120-122, 198-201
 Clause: 9-8-4-4-1 through 9-8-4-4-5, Eq. (9-8-12-الف), Eq. (9-8-12-ب), Eq. (9-8-13), Eq. (9-8-14), 9-8-4-2-2, 9-3-2-2, Tables 9-3-1 & 9-3-2, 9-3-2-3, 9-3-3-3, 9-11-4-3
 
 Formula / Requirement:
@@ -514,7 +541,7 @@ Exceptions / Blocked Conditions:
 
 Verification Method:
 
-Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-3, 9-8, and 9-11, Complete PDF Pages 76–77, 140–142, 218–221, Printed Pages 55–56, 119–121, 197–200, Clauses 9-3-2-2, 9-8-4-2-2, and 9-8-4-4-1 through 9-8-4-4-5).
+Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-3, 9-8, and 9-11, Complete PDF Pages 76–77, 140–142, 218–221, Printed Pages 56–57, 120–122, 198–201, Clauses 9-3-2-2, 9-8-4-2-2, and 9-8-4-4-1 through 9-8-4-4-5).
 
 ---
 
@@ -524,7 +551,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th Edition)
 PDF Page: 89–90, 140, 142–144 (Design Excerpt PDF Pages: 28, 30–32)
-Printed Page: 68–69, 119, 121–123
+Printed Page: 69-70, 120, 122-124
 Clause: 9-8-4-1-2 Eq. (9-8-8), 9-8-4-2-3, 9-4-8-5, Table 9-4-4, 9-8-4-5-1 Eq. (9-8-15), 9-8-4-5-3 Eq. (9-8-16), 9-8-4-5-4 Eq. (9-8-17)
 
 Formula / Requirement:
@@ -579,7 +606,7 @@ Exceptions / Blocked Conditions:
 
 Verification Method:
 
-Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-4 and 9-8, Complete PDF Pages 89–90, 140, 142–144, Printed Pages 68–69, 119, 121–123, Table 9-4-4 and Clauses 9-4-8-5, 9-8-4-2-3, and 9-8-4-5-1 through 9-8-4-5-4).
+Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-4 and 9-8, Complete PDF Pages 89–90, 140, 142–144, Printed Pages 69–70, 120, 122–124, Table 9-4-4 and Clauses 9-4-8-5, 9-8-4-2-3, and 9-8-4-5-1 through 9-8-4-5-4).
 
 ---
 
@@ -588,8 +615,8 @@ Actual source page review (Mabhas 9, 1399 Edition, Chapters 9-4 and 9-8, Complet
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th Edition)
-PDF Page: 140 (Design Excerpt PDF Page: 28)
-Printed Page: 119
+PDF Page: 137 (Design Excerpt PDF Page: 28)
+Printed Page: 117
 Clause: 9-8-4-1-3, Eq. (9-8-9) (with Eq. (9-8-1-ب), Eq. (9-8-8), and Clause 9-8-4-2-2)
 
 Formula / Requirement:
@@ -629,7 +656,7 @@ Exceptions / Blocked Conditions:
 
 Verification Method:
 
-Actual source page review (Mabhas 9, 1399 Edition, Chapter 9-8, Complete PDF Page 140, Printed Page 119, Clause 9-8-4-1-3, Eq. (9-8-9)).
+Actual source page review (Mabhas 9, 1399 Edition, Chapter 9-8, Complete PDF Page 137, Printed Page 117, Clause 9-8-4-1-3, Eq. (9-8-9)).
 
 ---
 
@@ -639,7 +666,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9
 PDF Page: 221
-Printed Page: 200
+Printed Page: 201
 Clause: 9-11-5-2
 
 Requirement:
@@ -693,7 +720,7 @@ Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9
 PDF Page: 227
-Printed Page: 206
+Printed Page: 207
 Clause: 9-11-6-5-3
 
 Condition 1:
@@ -841,7 +868,7 @@ is intentionally NOT implemented.
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 441
+PDF Page: 440
 Printed Page: 420
 Clause: 9-21-2-1-1 (same page: scope exceptions Clauses 9-21-2-1-3 and 9-21-2-1-4)
 
@@ -880,7 +907,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Page 441, Printed Page 420, Clause 9-21-2-1-1 in full; visually verified 2026-10-03).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Page 440, Printed Page 420, Clause 9-21-2-1-1 in full; visually verified 2026-10-03).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2E Stage B)
 
@@ -896,7 +923,7 @@ The legacy `BG-DETAIL-SPACING-BLOCKED` sentinel and blocked stub remain untouche
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 441
+PDF Page: 440
 Printed Page: 420
 Clause: 9-21-2-1-2
 
@@ -929,7 +956,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Page 441, Printed Page 420, Clause 9-21-2-1-2 in full; visually verified 2026-10-03).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Page 440, Printed Page 420, Clause 9-21-2-1-2 in full; visually verified 2026-10-03).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2E Stage B)
 
@@ -945,7 +972,7 @@ Executable as `beamgenius.engine.detailing_spacing_mabhas9.evaluate_longitudinal
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 92–93
+PDF Page: 91–92
 Printed Page: 71–72
 Clause: 9-4-9-4, 9-4-9-5, 9-4-9-5-1, 9-4-9-5-2, 9-4-9-5-3 + Table 9-4-6 (corrosive routing: Clause 9-4-9-6; coatings: Clause 9-4-9-7)
 
@@ -988,7 +1015,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Pages 92–93, Printed Pages 71–72: Clauses 9-4-9-3..9-4-9-7 and the complete Table 9-4-6; visually verified 2026-10-03).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF Pages 91–92, Printed Pages 71–72: Clauses 9-4-9-3..9-4-9-7 and the complete Table 9-4-6; visually verified 2026-10-03).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2E Stage B)
 
@@ -1004,7 +1031,7 @@ legacy `BG-DETAIL-COVER-BLOCKED` sentinel and blocked stub remain untouched.
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 462
+PDF Page: 461
 Printed Page: 441
 Clause: 9-21-5-1
 
@@ -1032,7 +1059,7 @@ Units: dimensionless (bar count).
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 441; section heading «9-21-5 گروه میلگردها» and clause «9-21-5-1» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 461 / Printed p. 441; section heading «9-21-5 گروه میلگردها» and clause «9-21-5-1» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1045,7 +1072,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_bar_co
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-2
 
@@ -1077,7 +1104,7 @@ Units: mm (diameter check); dimensionless flags.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-2» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-2» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1090,7 +1117,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_transv
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-3
 
@@ -1119,7 +1146,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-3» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-3» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1132,7 +1159,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_beam_b
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-4
 
@@ -1164,7 +1191,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-4» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-4» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1177,7 +1204,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_cutoff
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-5
 
@@ -1206,7 +1233,7 @@ Units: dimensionless.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-5» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-5» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1219,7 +1246,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_plane_
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-6
 
@@ -1253,7 +1280,7 @@ Units: mm (equivalent diameter).
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-6» visible, including spacing/cover/9-21-3-2-1/9-21-3-2-2 references; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-6» visible, including spacing/cover/9-21-3-2-1/9-21-3-2-2 references; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1266,7 +1293,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_equiva
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-7
 
@@ -1295,7 +1322,7 @@ Units: mm.
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-7» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-7» visible; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1308,7 +1335,7 @@ Executable as `beamgenius.engine.detailing_bundle_mabhas9.evaluate_bundle_develo
 Status: VERIFIED
 Type: CODE_RULE
 Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
-PDF Page: 463
+PDF Page: 462
 Printed Page: 442
 Clause: 9-21-5-8
 
@@ -1341,7 +1368,7 @@ Units: mm (lap length).
 
 Verification Method:
 
-Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 463 / Printed p. 442; clause «9-21-5-8» visible with its continuation; visually verified 2026-10-03, re-confirmed 2026-10-05).
+Actual source-page capture review (Mabhas 9, 1399 5th ed., PDF p. 462 / Printed p. 442; clause «9-21-5-8» visible with its continuation; visually verified 2026-10-03, re-confirmed 2026-10-05).
 
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage B)
 
@@ -1406,6 +1433,36 @@ Exceptions / Blocked Conditions:
 Verification Method:
 
 Actual source page review (Mabhas 9, PDF Pages 229–230, Clause 9-11-6-6-1).
+
+Production Implementation (registered 2026-10-19):
+
+Executable in
+`beamgenius.engine.integrity_mabhas9.evaluate_structural_integrity_perimeter_beam`
+(registry `execution_allowed=True`; opt-in dispatch branch in
+`run_mabhas9_beam_check`, deliberately NOT added to `DEFAULT_MABHAS9_CHECK_RULES`).
+The clause text was re-read visually on the in-repository source image
+`docs/source_evidence/mabhas9/page-0229.png` (Printed p. 209 / PDF p. 229) before
+implementation, confirming items الف (≥ 1/4 As,max(+), never fewer than two
+bars), ب (≥ 1/6 As,support(-), never fewer than two bars) and پ (closed
+stirrups/closed ties over the clear span). The "PDF Pages 229–230" range above
+additionally covers the neighbouring sub-clauses 9-11-6-6-2..-6 that continue on
+PDF p. 230.
+
+Two blocked conditions of this entry are implemented as deterministic verdicts
+rather than assumptions:
+
+- `is_perimeter_beam=False` (non-perimeter beams, Clause 9-11-6-6-2, unverified)
+  returns `UNVERIFIED_RULE_BLOCKED`.
+- `splice_method` is an explicit input (`None` = integrity bars continuous with
+  no splice). `LAP` / `BEARING` are governed by the separately verified
+  `BG-DEV-LAP-TENSION-001` / `BG-DEV-LAP-COMPRESSION-001` /
+  `BG-DEV-SPLICE-BEARING-001` and are reported as a WARNING requiring that
+  separate verification; `WELDED` / `MECHANICAL` return `UNVERIFIED_RULE_BLOCKED`
+  (`BG-DEV-SPLICE-WELDED-MECH-PENDING`).
+
+No embedment length, cover, hook, or bar-termination geometry is inferred
+anywhere; every area, bar count, enclosure flag and splice class is an explicit
+caller-supplied input.
 
 ---
 
@@ -1531,6 +1588,249 @@ Verification Method:
 
 Actual source page review (Mabhas 9, PDF Page 225, Clause 9-11-6-3-2).
 
+Production Implementation (registered 2026-10-19):
+
+- Registered as `RULE_BG_SUPPORT_POS_001` in `src/beamgenius/registry/catalog.py`
+  (VERIFIED, CODE_RULE, `execution_allowed=True`, PDF p. 225, printed p. 205) and
+  implemented in `src/beamgenius/engine/support_reinforcement_mabhas9.py`, wired
+  into `run_mabhas9_beam_check` under the opt-in `support_*` parameters
+  (`BG-SUPPORT-POS-001` is deliberately NOT in `DEFAULT_MABHAS9_CHECK_RULES`).
+- The requirement text above was re-verified visually from the primary source
+  (PDF page 225, printed footer ۲۰۵) before implementation. The two source
+  clauses are distinct:
+  - Clause **9-11-6-3-1** (simple supports): at least **one third** of the
+    maximum positive flexural reinforcement continued and extended into the
+    support at least **150 mm**; except precast beams, which extend at least to
+    the **centre of the bearing length** within the support.
+  - Clause **9-11-6-3-2** (other supports): at least **one fourth**, the same
+    150 mm minimum, and the f_y anchorage sentence.
+  The clause attribution above ("Clause: 9-11-6-3-2") covers requirement 2 and 3;
+  the registered rule records both clauses because requirement 1 is
+  Clause 9-11-6-3-1.
+- Confirmed visually: **neither clause states a minimum number of continued
+  bars**, so no minimum-bar condition is implemented (the "no fewer than two
+  bars" rule belongs to Clause 9-11-6-6-1, `BG-INTEG-PERIMETER-001`).
+- `Printed Page` for this entry is now known to be **205** (source footer);
+  recorded here rather than rewriting the verified header block.
+- The available embedment is an explicit caller input
+  (`support_embedment_length_mm`); it is never derived from `bw`, `h`, `d`,
+  cover, or an assumed bar termination.
+- Kept fail-closed (deterministic `UNVERIFIED_RULE_BLOCKED`):
+  - primary lateral-load-resisting beams (requirement 3), because the required
+    f_y anchorage depends on `BG-DEV-LENGTH-PENDING` / `BG-BENT-ANCHOR-PENDING`,
+    which remain `VERIFY_PENDING`; a caller-supplied
+    `develops_fy_at_support_face` assertion is never accepted as a substitute,
+    and an explicit `False` is reported as `FAIL` rather than `PASS`. (This is
+    the *lateral-system* branch. The ordinary simple-support anchorage length
+    comparison is a different clause and is now `BG-ANCH-SUPPORT-001`.)
+  - precast beams at simple supports, because Clause 9-11-6-3-1 requires a
+    different embedment datum (centre of the bearing length) that is not part of
+    this record.
+- The pre-existing placeholder `BG-POS-SIMPLE-PENDING` (Clause 9-11-6-3-1) is
+  intentionally left untouched and non-executable.
+
+---
+
+## BG-FLEX-EXT-001 — Flexural Bar Extension Beyond the Flexural Cutoff Point
+
+Status: VERIFIED
+Type: CODE_RULE
+Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
+PDF Page: 224
+Printed Page: 204
+Clause: 9-11-6-2-4
+
+Formula / Requirement:
+
+l_ext ≥ l_d
+
+where l_ext is measured from the point where the cut or bent bars are no longer
+required to resist flexure to the end of the continued bar, and l_d is the
+tension development length of the continued bars (Clause 9-21-3, Eq. (9-21-1)).
+
+Applicability:
+
+Continued tension (flexural) reinforcement where tension bars are cut or bent
+and the remaining bars are continued beyond the flexural cutoff point.
+
+Inputs:
+
+- provided_extension_beyond_cutoff_mm: measured extension of the continued bars beyond the point where the cut or bent bars are no longer required to resist flexure (mm)
+- required_development_length_mm: verified tension development length l_d (mm)
+
+Units:
+
+- Lengths: mm
+
+Exceptions / Blocked Conditions:
+
+- Out of scope, and not implied by a PASS: the permissibility of cutting bars in a tension zone (Clause 9-11-6-2-5, `BG-CUTOFF-COND-PENDING`, still `VERIFY_PENDING`), negative-moment bar extension (Clause 9-11-6-3-4), and anchorage at a support face — the latter is now covered by its own rule, `BG-ANCH-SUPPORT-001` (Clause 9-11-6-3-3, VERIFIED 2026-10-23 after the official errata item 20 resolved the printed comparison direction). A PASS of *this* rule covers Clause 9-11-6-2-4 only and does not set `anchorage_verified`.
+- l_d is consumed as an explicit input from the verified Clause 9-21-3 evaluation and is never recomputed inside this rule.
+- The provided extension is never derived from `bw`, `h`, `d`, cover, support type, or an assumed bar termination. A missing input returns `INVALID_INPUT`, never `PASS`.
+
+Verification Method:
+
+Actual source page review of the primary source (Mabhas 9, 1399, fifth edition),
+PDF page 224 / printed folio 204, Clause 9-11-6-2-4, re-read visually at 430 dpi
+on 2026-10-19. Verbatim: «میلگردهای کششی ادامه داده شده باید حداقل طول گیرایی
+l_d را پس از نقطه‌ای که دیگر به میلگردهای قطع یا خم شده برای تحمل خمش نیازی
+نیست، تامین کنند.» Evidence crop:
+`docs/source_evidence/mabhas9/termination/visual_2026-10-19/p224_clause_9-11-6-2-4.png`
+(with `MANIFEST.json` in the same directory).
+
+Production Implementation (registered 2026-10-19):
+
+- Registered as `RULE_BG_FLEX_EXT_001` in `src/beamgenius/registry/catalog.py`
+  (VERIFIED, CODE_RULE, `execution_allowed=True`, PDF p. 224, printed p. 204,
+  dependency `BG-DEV-LENGTH-TENSION-001`) and implemented in
+  `src/beamgenius/engine/flexural_extension_mabhas9.py`, wired into
+  `run_mabhas9_beam_check` under the opt-in parameters
+  `flexural_extension_provided_mm` and
+  `flexural_extension_required_development_length_mm`
+  (`BG-FLEX-EXT-001` is deliberately NOT in `DEFAULT_MABHAS9_CHECK_RULES`).
+- The legacy placeholder `BG-FLEX-EXT-PENDING` (Clause 9-11-6-2-4) is
+  intentionally left untouched and non-executable.
+- Orchestrator integration (2026-10-19, report schema 1.2): the same two
+  explicit inputs are accepted by `run_design_orchestration`, recorded verbatim
+  in the immutable `DesignInputSnapshot` (never derived, never defaulted,
+  partial input returns `INVALID_INPUT`), evaluated **once** as a beam-level
+  `flexural_extension_step` through the same verified evaluator, and reported
+  under `flexural_extension` in JSON and "FLEXURAL BAR EXTENSION (Clause
+  9-11-6-2-4)" in the text report. The step does not participate in candidate
+  enumeration, does not enter `_is_finalizable` or `check_verdict`, and never
+  sets `anchorage_verified`.
+
+---
+
+## BG-ANCH-SUPPORT-001 — Support Anchorage of Positive Flexural Bars (Clause 9-11-6-3-3)
+
+Status: VERIFIED
+Type: CODE_RULE
+Source: Iranian National Building Regulations — Mabhas 9 (1399, 5th ed.)
+PDF Page: 225
+Printed Page: 205
+Clause: 9-11-6-3-3 items (الف) and (ب), item (ب) in the direction corrected by
+the official errata of the fifth edition (غلط نامه, item 20, printed p. 205);
+symbol definitions on printed p. 206 / PDF p. 226
+
+Formula / Requirement:
+
+l_d ≤ k · M_n / V_u + l_a
+
+with
+
+- k = 1.3 when the flexural bar ends are **confined by the compressive
+  reaction at the support** (item (الف));
+- k = 1.0 when they are **not** so confined (item (ب)).
+
+The available embedment is therefore `L_available = k·M_n/V_u + l_a`, and the
+clause is satisfied when the required development length `l_d` does not exceed
+it.
+
+**The datum, stated explicitly (the B1 definition):**
+
+| Element | Definition | Source |
+| :-- | :-- | :-- |
+| Start | The section of maximum bar stress. `M_n/V_u` is the length over which the bar force falls from the yield force `A_s·f_y` to zero at the ultimate shear — the clause's own length term, not a named offset from the support. | Clause 9-11-6-3-3 + printed p. 206 notation |
+| End | The **bar end**, at `l_a` beyond the **support axis**. `l_a` at a support is "the placement length from the support axis to its end". | Printed p. 206 notation (visually verified) |
+| `M_n` | Nominal flexural strength of the section, computed with **all reinforcement yielding at the section**. | Printed p. 206 |
+| `V_u` | Ultimate shear force present at the section. | Printed p. 206 |
+| `l_a` | Support branch: placement length from the support axis to the bar end. Inflection branch: `max(d, 12·d_b)` beyond the point of inflection (**not implemented** — the model carries no input that locates the point of inflection). | Printed p. 206 |
+
+Applicability:
+
+Positive flexural (tension) reinforcement at a **simple support**. The clause
+is written for simple supports and points of inflection; only the support
+branch is implemented.
+
+Inputs:
+
+- required_development_length_mm: the arrangement's own verified tension development length l_d (BG-DEV-LENGTH-TENSION-001), mm
+- nominal_moment_capacity_nmm: M_n of the arrangement at its own effective depth (BG-FLEX-RECT-SINGLY-001), N·mm
+- ultimate_shear_n: V_u at the section, N
+- support_placement_length_mm: l_a, the placement length from the support axis to the bar end, mm
+- bar_ends_confined_by_support_reaction: strict boolean selecting item (الف) (True, k = 1.3) or item (ب) (False, k = 1.0)
+- support_type: `SupportContinuationType.SIMPLE` or `INTERIOR`; the rule is evaluated only when the support type is explicitly `SIMPLE`
+
+Units:
+
+- Lengths: mm; moment: N·mm; shear: N. `M_n/V_u` is a length in mm.
+
+Exceptions / Blocked Conditions:
+
+- `l_a` and the confinement state are **explicit caller inputs and are never
+  derived** from `bw`, `h`, `d`, cover, span, support type or an assumed bar
+  termination. A missing input returns `INVALID_INPUT` with a `MISSING_*` code,
+  never `PASS`.
+- `V_u ≤ 0` returns `INVALID_INPUT`: it is the divisor of `M_n/V_u`.
+- The rule is evaluated **only for simple supports**. When `support_type` is
+  `INTERIOR` or missing, the comparison is explicitly blocked with
+  `UNVERIFIED_RULE_BLOCKED` even when `l_a` and the confinement state are
+  supplied. A non-null value that is not a `SupportContinuationType` member
+  (an untyped caller can pass one) is likewise blocked, with an
+  `INVALID_SUPPORT_TYPE` diagnostic; it is never assumed to be `SIMPLE`.
+- Out of scope, and not implied by a PASS: hooked anchorage, mechanical
+  anchorage, anchorage of cut-off bars (Clause 9-11-6-2-4, `BG-FLEX-EXT-001`),
+  the point-of-inflection branch, and the permissibility of cutting a bar in a
+  tension zone (Clause 9-11-6-2-5, still non-executable). A PASS is a **length
+  comparison at a simple support**; it does not establish that no other
+  anchorage requirement applies.
+- The rule does not apply to bundled or multi-layer arrangements beyond what
+  `l_d` itself already reflects: `l_d` is taken from the layout evaluator,
+  which blocks a bundled or multi-layer layout outright.
+
+Verification Method:
+
+**Two documents, both visually confirmed.**
+
+1. The clause itself — Mabhas 9 (1399, fifth edition), PDF p. 225 / printed
+   folio 205, re-read at 430 dpi on 2026-10-19. Item (الف) prints
+   `l_d ≤ (1.3 M_n/V_u + l_a)` for bar ends confined by the compressive
+   reaction; item (ب) prints `l_d ≥ (M_n/V_u + l_a)` for bar ends not so
+   confined. Evidence:
+   `docs/source_evidence/mabhas9/termination/visual_2026-10-19/p225_clause_9-11-6-3-3_items.png`.
+2. The **official errata of the fifth edition** («غلط نامه ویرایش پنجم (1399)
+   مبحث نهم»), issued by دفتر مقررات ملی و کنترل ساختمان, document date
+   99/12/26 (2021-03-16), retrieved from the issuing authority's own file
+   (`inbr.ir/upload/ghalatname/mabhas9-v5.pdf`, archived copy, SHA-256
+   `2896f997582c3a0e25954b6baa2314ee020c285628dfb4ba352084d4abde46e0`, verified
+   against the Wayback digest). **Item 20** (page 205 / clause 9-11-6-3-3)
+   prints «متن اصلی» = `l_d ≥ (M_n/V_u + l_a)` and «اصلاحیه» =
+   `l_d ≤ (M_n/V_u + l_a)`. Evidence:
+   `docs/source_evidence/mabhas9/termination/errata_2026-10-19/errata_p2_item20_page205_600dpi.png`
+   and `MANIFEST.json` in the same directory.
+
+Why the two items are alternatives, not a two-sided interval: with item (ب)
+corrected to `≤`, both items are upper bounds on `l_d`, so a two-sided reading
+is impossible; each item is conditioned on a mutually exclusive physical state
+(confined / not confined), exactly as its own printed wording states. This is
+the resolution the clarification search of 2026-10-19 named as sufficient
+(`CLAUSE_9-11-6-3-3_CLARIFICATION_SEARCH.md` §4, condition 1).
+
+Production Implementation (registered 2026-10-23):
+
+- Registered as `RULE_BG_ANCH_SUPPORT_001` in
+  `src/beamgenius/registry/catalog.py` (VERIFIED, CODE_RULE,
+  `execution_allowed=True`, PDF p. 225, printed p. 205, dependencies
+  `BG-DEV-LENGTH-TENSION-001` and `BG-FLEX-RECT-SINGLY-001`) and implemented in
+  `src/beamgenius/engine/anchorage_support_mabhas9.py`.
+- Wired into `run_design_orchestration` under the opt-in parameters
+  `support_anchorage_placement_length_mm` and
+  `support_anchorage_bar_ends_confined` (both default `None`; the rule is
+  deliberately NOT in `DEFAULT_MABHAS9_CHECK_RULES`). The step is produced per
+  candidate and reported as `support_anchorage` under
+  `per_candidate_checks` (report schema 1.10).
+- `anchorage_verified` is derived from the **recommended arrangement's own**
+  step: `True` on PASS, `False` on FAIL, `None` when the comparison was not
+  formed. This is the only path that can set the flag to `True`.
+- The legacy placeholder `BG-BENT-ANCHOR-PENDING` is a **bent-bar standard hook
+  anchorage length** sentinel (l_dh) and is unrelated to this clause; it is
+  intentionally left untouched and non-executable.
+
+Regression evidence: `tests/test_support_anchorage_9_11_6_3_3.py` (49 tests),
+verified by mutation negative controls (confining factor, comparison direction,
+`l_a` contribution, missing-input guard, flag derivation, FAIL/BLOCKED kind).
+
 ---
 
 # Verification Policy
@@ -1591,6 +1891,96 @@ Visual source-page verification of the committed evidence scan (git show df8067a
 ### EXECUTABLE IMPLEMENTATION (Phase 2F Stage C)
 
 Executable as `beamgenius.engine.development_length_mabhas9.evaluate_dev_length_tension` (registry `execution_allowed=True`).
+
+### PROJECT COMPOSITION — the layout-level development length (2026-10-21)
+
+**This is NOT a new rule and NOT a new clause.** It is the **traceability
+record** of how the verified single-bar rule `BG-DEV-LENGTH-TENSION-001` is
+composed over a layout that contains more than one bar diameter. It is
+recorded here so that the difference between what the *source* says and what
+the *project* composes is explicit and never blurred. The composition is
+implemented in
+`beamgenius.engine.development_length_layout_mabhas9.evaluate_layout_development_length`
+and it introduces **no new registry entry** and **no new engineering
+equation**.
+
+Three distinct things are involved, and only the first is source-defined:
+
+| # | Element | Nature | Statement |
+| :-- | :-- | :-- | :-- |
+| 1 | The single-bar development length | **SOURCE-DEFINED** (`BG-DEV-LENGTH-TENSION-001`, Clause 9-21-3-2-1 / Eq. 9-21-1, Printed p. 425 / PDF p. 445) | `l_d` of *the bars being developed*; `c_b` = the distance from the centre of the bar being developed to the nearest concrete surface, or half the centre-to-centre distance of the bars or wires being developed. Resolved by the verified evaluator as `min(cover + d_b/2, (clear + d_b)/2)`. **Unchanged** by the composition: the uniform path delegates to it and returns its step bit for bit. |
+| 2 | The layout's development length = the **largest** per-diameter value | **PROJECT COMPOSITION** (precedent: the code's own verified practice) | Every bar of a tension group must be developed, so the group's required `l_d` is the largest `l_d` among the diameters it contains. The precedent is the code's own "take the larger value" combination of different-diameter requirements: Clause **9-21-4-2** (different-diameter tension lap, Printed p. 438 / PDF p. 458, `BG-DEV-LAP-TENSION-DIFFDIA-001`) and Clause **9-21-4-5-2** (different-diameter compression lap, Printed p. 440 / PDF p. 460, `BG-DEV-LAP-COMPRESSION-DIFFDIA-001`). **It is a composition of a source-defined single-bar rule, not a source-defined mixed-group rule.** |
+| 3 | The **conservative mixed-group `c_b` bound** | **PROJECT COMPOSITION** (a conservative reading of the clause's plural wording) | The source states `c_b` for *a bar*; it does not state `c_b` for a group of different diameters, and it does not state which neighbour a bar is adjacent to. For a single horizontal layer with equal clear gaps `g` and smallest diameter `d_min`, the half centre-to-centre distance of two adjacent bars is `(g + d_i/2 + d_j/2)/2 >= g/2 + d_min/2`, so the **group bound** is `g/2 + d_min/2` — a lower bound of the true minimum, independent of the bar order, and therefore conservative. With the established per-bar concrete-surface limb (`cover + d/2`, unchanged), the group bound for a bar of diameter `d` is `c_b(d) = min(cover + d/2, g/2 + d_min/2)`, and the group's own value is attained at `d = d_min`. It is reproduced through the verified evaluator with the **synthetic** equivalent clear spacing `clear_equivalent(d) = g + d_min - d`, for which `(clear_equivalent(d) + d)/2 = g/2 + d_min/2`. **This is not a verbatim code equation for a mixed group and is not presented as one.** |
+
+**Unsupported geometry (2026-10-21).** The composition is supported for a
+**single horizontal layer** of **unbundled** bars only:
+
+| Geometry | Outcome | Diagnostic code |
+| :-- | :-- | :-- |
+| A layout spanning more than one layer (uniform **or** mixed) | `UNVERIFIED_RULE_BLOCKED`, no numeric result | `LAYOUT_MULTIPLE_LAYERS_UNSUPPORTED` |
+| A layout the caller declares to be a bundle (uniform **or** mixed) | `UNVERIFIED_RULE_BLOCKED`, no numeric result | `LAYOUT_BUNDLED_UNSUPPORTED` |
+| A layout whose **bundling state was not declared** (`is_bundled=None`, the default) | `UNVERIFIED_RULE_BLOCKED`, no numeric result | `LAYOUT_BUNDLING_STATE_UNKNOWN` (added 2026-10-23) |
+| A layout whose conservative group bound is not representable (the equivalent spacing is not positive) | `UNVERIFIED_RULE_BLOCKED`, no numeric result | `LAYOUT_EQUIVALENT_CLEAR_SPACING_NOT_POSITIVE` |
+| A layout containing a group that is not a physical bar group (`bar_count <= 0`, non-finite diameter, non-positive layer index) | `INVALID_INPUT`, no numeric result | `LAYOUT_INVALID_REBAR_GROUP` (+ the domain validator's own code) |
+| A layout whose physical clear spacing is non-finite, zero or negative | `INVALID_INPUT`, no numeric result | `LAYOUT_INVALID_CLEAR_SPACING` |
+| A caller requesting `apply_k_tr=True` (Eq. 9-21-2) at layout level | `UNVERIFIED_RULE_BLOCKED`, no numeric result | `LAYOUT_K_TR_NOT_SUPPORTED` |
+
+The multi-layer guard is applied **before** the uniform delegation, so a
+uniform multi-layer layout is never evaluated through a fictitious
+single-layer clear gap. The bundle guard exists because the bundle
+equivalent diameter of Clause 9-21-5-6 (`BG-DETAIL-BUNDLE-006`) and the
+bundle development-length multipliers of Clause 9-21-5-7
+(`BG-DETAIL-BUNDLE-007`) are verified but **not integrated** into this
+composition; a single-bar result for a bundle would be misleading.
+
+**Fail-closed bundling state (2026-10-23).** Only an explicit
+`is_bundled=False` unlocks the unbundled evaluation. Before this correction
+the default `is_bundled=None` was treated as unbundled and produced a numeric
+`COMPUTED` development length — the default path of both orchestration modes —
+even though the bundle provisions are not integrated. `is_bundled=None` now
+blocks with `LAYOUT_BUNDLING_STATE_UNKNOWN`; a non-boolean flag is
+`INVALID_INPUT`. Callers that want a computed `l_d` must declare the
+arrangement unbundled.
+
+**K_tr at layout level (2026-10-23).** Eq. (9-21-2) needs a *per-diameter*
+developed-bar count, which this interface does not carry, so
+`apply_k_tr=True` is refused with the capability-specific code
+`LAYOUT_K_TR_NOT_SUPPORTED` rather than being forwarded and failing on
+unrelated missing-input diagnostics. The supported path keeps the
+conservative `K_tr = 0` of Clause 9-21-3-2-1-الف, which is always permitted.
+No K_tr subsystem was added.
+
+**Remaining limitations (2026-10-21).**
+
+- The bar **order** inside a mixed layer is a detailing decision the model
+  does not fix. The group bound is order-independent, so the reported value
+  does not depend on it.
+- The **synthetic** `clear_equivalent` input of element 3 also reaches the
+  Table 9-21-3 `ψ_e` classification of the verified evaluator (the "epoxy
+  tight" test compares the clear spacing with `6·d_b`). Because
+  `clear_equivalent <= g`, that classification can only become **more**
+  conservative (a larger `ψ_e`, hence a larger `l_d`), never less.
+- Different steel grades, coating classes or top-bar placement conditions
+  within one layout are **not representable**: the domain model carries one
+  reinforcement set per section. Each of those classifications remains a
+  REQUIRED, never-assumed input; a missing one blocks the step exactly as it
+  blocks the uniform case.
+- A **computed** `l_d` is a *required length*, not a verified anchorage. The
+  available-embedment datum is not defined by the source (see
+  `docs/ENGINEERING_RELEASE_READINESS_BLOCKER_REGISTER_2026-10-21.md`, item
+  B1), so `anchorage_verified` remains `None` and `is_finalizable` remains
+  `False` on every path.
+
+**Engineering record:** `docs/ENGINEERING_MIXED_DIAMETER_DEVELOPMENT_LENGTH_2026-10-21.md`
+§1 (the engineering basis and the full derivation of element 3, including the
+correction of the superseded per-bar bound) and §1.3.1.
+
+**Regression evidence:** `tests/test_layout_development_length_c_b_bound.py`
+(55 tests, including the negative control that the superseded bound was
+non-conservative), `tests/test_layout_development_length_unsupported_geometry.py`
+(19 tests), `tests/test_mixed_diameter_design.py` (42 tests) and
+`tests/test_release_readiness_corrections.py` (the fail-closed guards of
+2026-10-23, each verified by a mutation negative control).
 
 ---
 
@@ -1971,25 +2361,33 @@ Units: mm / N. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9
 
 Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 466 | Printed 446
 
-Formula / Requirement: (الف) clear spacing ≥ d_agg/3; (ب) centre-to-centre tie spacing ≤ min(16 × longitudinal bar d_b, 48 × transverse (tie) bar d_b, smallest member dimension). (OCR misread 16×/48× as 6×/8×; visual is authoritative.)
+Formula / Requirement: (الف) clear spacing ≥ (4/3) × d_agg; (ب) centre-to-centre tie spacing ≤ min(16 × longitudinal bar d_b, 48 × transverse (tie) bar d_b, smallest member dimension). (OCR misread 16×/48× as 6×/8×; visual is authoritative.)
+
+**Aggregate factor re-read from the primary page image (2026-10-21).** Clause 9-21-6-2-1(الف) prints, verbatim: «الف- فاصله‌ی آزاد حداقل ۱/۳۳ برابر حداکثر قطر اسمی سنگ دانه.» The three-glyph token «۱/۳۳» is the **Persian decimal notation for 1.33** (Persian writes the decimal separator as "/"), and the explicit multiplier word «برابر** ("times") follows it. It is **not** "one third": read as a fraction the printed token would be 1/33, so the "one third" reading requires deleting a printed digit and is not a reading of the token at all. The identical token, with the identical multiplier word and the identical aggregate quantity, is printed in Clause 9-21-2-1-1(پ) and is already VERIFIED and implemented in this repository as (4/3) × d_agg (`BG-DETAIL-LONG-SPACING-001`). The implemented factor 4/3 = 1.3333… is ≥ the printed 1.33, so the implemented limit is never **less** restrictive than the printed value. The earlier `d_agg / 3` reading was a transcription error (it also dropped the disambiguating word «برابر») and was 4× more permissive than the source. Evidence: `phase2f-source-442-472/p466-full-14x.png` (PDF p. 466 / printed folio 446), rendered at 12× in `p466-clause-2-3-12x.png` and 14× in `p466-clause-2-3-14x-cropped.png`; the retained official errata (`docs/source_evidence/mabhas9/termination/errata_2026-10-19/`, 5 pages) corrects only item 20 on printed p. 205 and does not touch this clause. Full record: `docs/ENGINEERING_TRANSVERSE_CLEAR_SPACING_FACTOR_AUDIT_2026-10-21.md`.
 Applicability: closed deformed-bar tie spacing. Required Inputs: provided_clear_spacing_mm, provided_center_to_center_spacing_mm, aggregate_size_mm, longitudinal_bar_diameter_mm, transverse_bar_diameter_mm, smallest_member_dimension_mm (missing → BLOCKED; malformed → INVALID_INPUT). Either limit violated → FAIL.
 Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_tie_spacing`.
 
-## BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 — Seismic Tie Spacing for High-Ductility Beams (Clause 9-21-6-3-ب)
+## BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001 — Seismic Tie Spacing for High-Ductility Beams (Clause 9-20-6-2-3-2-ب)
 
-Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 400 | Printed 383
+Status: **VERIFY_PENDING (BLOCKED — `execution_allowed = False`)** | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 383 | Printed 363
 
-Formula / Requirement: in high-ductility (special) moment frame beams per Clause 9-20-6-3-ب, centre-to-centre tie spacing must not exceed the least of: (1) h/4 (one quarter of section height), (2) 6 × d_b_long for steels with f_y ≤ 420 MPa, (3) 5 × d_b_long for steels with f_y = 520 MPa excluding bundled bars, and (4) 150 mm. Steel grades with 420 < f_y < 520 MPa fall in no verified branch → deterministically BLOCKED (never interpolated). Bundled bars at f_y = 520 MPa are also excluded from the 5·d_b branch → BLOCKED.
-Applicability: high-ductility (special) seismic beam transverse reinforcement. Required Inputs: section_height_mm, smallest_longitudinal_bar_diameter_mm, longitudinal_yield_strength_mpa, is_bundled (bool), provided_center_to_center_spacing_mm (missing → BLOCKED; malformed / wrong type → INVALID_INPUT; f_y in gap → BLOCKED; bundled at 520 MPa → BLOCKED; spacing exceeds limit → FAIL). Dependencies: none.
-Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_high`.
+Formula / Requirement: in high-ductility (special) moment frame beams per Clause 9-20-6-2-3-2-ب, centre-to-centre tie spacing must not exceed the least of: (1) one quarter of the source's «ارتفاع موثر مقطع» (**effective** section height — undefined, see below), (2) 6 × d_b_long for steels with f_y ≤ 420 MPa, (3) 5 × d_b_long for steels with f_y = 520 MPa excluding bundled bars, and (4) 150 mm. Steel grades with 420 < f_y < 520 MPa fall in no verified branch → deterministically BLOCKED (never interpolated). Bundled bars at f_y = 520 MPa are also excluded from the 5·d_b branch → BLOCKED.
 
-## BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 — Seismic Tie Spacing for Medium-Ductility Beams (Clause 9-20-5-3)
+**BLOCKED PENDING DEFINITION (2026-10-18 — `execution_allowed = False`, non-empty `blocked_reason`).** The first limit term is the source's «ارتفاع موثر مقطع», read verbatim at 600 dpi on the (ب) line of PDF p. 383 (printed folio 363): «ب- فاصله ی دورگیرها از یک دیگر نباید بیش تر از یک چهارم ارتفاع موثر مقطع، ۶ برابر قطر کوچکترین میلگرد طولی برای میلگردهای با مقاومت تسلیم ۴۲۰ مگاپاسکال و کم تر، و ۵ برابر قطر کوچکترین میلگرد طولی برای میلگردهای با مقاومت تسلیم ۵۲۰ مگاپاسکال (به جز میلگرد طولی جلدی) و ۱۵۰ میلی متر اختیار شود.» Mabhas 9 does not define «ارتفاع موثر مقطع» anywhere: its symbols/definitions section 9-2-2 (PDF pp. 36–37 / printed folios 16–17) defines `h` as «ضخامت، ارتفاع یا عمق کلی یک عضو» (the *overall* member height/depth) and defines `h_ef` as «عمق مؤثر جای گذاری مهار», and the shear chapter defines `d` as «عمق موثر مقطع» (Clause 9-8-4-3, Eq. 9-8-9, PDF p. 137 / folio 117) — i.e. every defined "effective" section quantity in this code is an effective **depth**. The source therefore neither defines the named quantity nor selects between `h`, `d` and any other measure. The implemented `section_height_mm / 4` is the **more permissive** of the plausible readings (`h/4 > d/4`), so executing it as verified could under-reinforce. The rule is fail-closed until the source defines the term; the record and the engine arithmetic are retained unchanged for re-verification. Evidence: `phase2f-source-442-472/EFFECTIVE_SECTION_HEIGHT_DEFINITION_CHECK_2026-10-18.md` and the images it cites (clause lines, the 9-2-2 symbols rows, the 9-8-4-3 symbol statement).
+Applicability: high-ductility (special) seismic beam transverse reinforcement. Required Inputs: section_height_mm, smallest_longitudinal_bar_diameter_mm, longitudinal_yield_strength_mpa, is_bundled (bool), provided_center_to_center_spacing_mm. **BLOCKED: no PASS or FAIL is reachable** — the status gate rejects the call before the input guards run, so the documented MISSING_*/INVALID_INPUT/BLOCKED/FAIL behaviours are currently unreachable. Dependencies: none.
+Units: mm. Fail-closed as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_high` — always returns `UNVERIFIED_RULE_BLOCKED` (diagnostic `UNVERIFIED_STATUS_BLOCKED`), in every jurisdiction, including `MABHAS_9_COMPLIANCE`.
 
-Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 373 | Printed 373
+## BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001 — Seismic Tie Spacing for Medium-Ductility Beams (Clause 9-20-5-2-3-2)
 
-Formula / Requirement: in medium-ductility seismic moment frame beams per Clause 9-20-5-3, (الف) the tie diameter must not be less than 8 mm; (ب) centre-to-centre tie spacing must not exceed the least of: (1) h/4 (one quarter of section height h), (2) 8 × d_b (eight times the smallest longitudinal bar diameter), (3) 24 × d_tie (twenty-four times the tie diameter), and (4) 200 mm. The 50 mm first-tie requirement in §9-20-6-3-پ does NOT apply here (it is a high-ductility/special-frame requirement, not medium-ductility).
-Applicability: medium-ductility seismic beam transverse reinforcement. Required Inputs: section_height_mm, longitudinal_bar_diameter_mm, tie_diameter_mm, provided_spacing_mm (missing → BLOCKED; malformed → INVALID_INPUT; tie diameter < 8 mm → FAIL; spacing exceeds limit → FAIL). Dependencies: none.
-Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_medium`.
+Status: **VERIFY_PENDING (BLOCKED — `execution_allowed = False`)** | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 373 | Printed 353
+
+Formula / Requirement: in medium-ductility seismic moment frame beams per Clause 9-20-5-2-3-2, (الف) the tie diameter must not be less than 8 mm; (ب) centre-to-centre tie spacing must not exceed the least of: (1) h/4 (one quarter of the **effective** section height — source wording «یک چهارم ارتفاع موثر مقطع»), (2) 8 × d_b (eight times the smallest longitudinal bar diameter), (3) 24 × d_tie (twenty-four times the tie diameter), and (4) 300 mm. The 50 mm first-tie requirement in §9-20-6-2-3-2-پ does NOT apply here (it is a high-ductility/special-frame requirement, not medium-ductility).
+
+Source-verification update (2026-10-18, primary-scan pixel re-read; PDF p. 373 = printed folio 353): (a) the clause token is **9-20-5-2-3-2** (the prior identifier 9-20-5-3 — 3 groups — is wrong; the medium transverse family on the page is 9-20-5-2-3 / -3-1 / -3-2); (b) the 4th spacing limit is **300 mm**, not 200 mm (the OCR's 200 mm is the document's systematic Arabic-indic ۳→۲ misread, also responsible for the OCR's own «۲-۲-۲-۵-۲۰-۹» rendering of this clause). Evidence images: `phase2f-source-442-472/m9-p373-folio353-clause-token-9-20-5-2-3-2-1400dpi.png`, `phase2f-source-442-472/m9-p373-med-b-spacing-limit-300mm-1400dpi.png`, `phase2f-source-442-472/m9-p373-folio-353-1400dpi.png`.
+
+**BLOCKED PENDING DEFINITION (2026-10-18 — `execution_allowed = False`, non-empty `blocked_reason`).** The first limit term is the source's «ارتفاع موثر مقطع», read verbatim at 600 dpi on the (ب) line of PDF p. 373 (printed folio 353): «ب- فاصله ی دورگیرها از یک دیگر نباید بیش تر از یک چهارم ارتفاع موثر مقطع، ۸ برابر قطر کوچکترین میلگرد طولی، ۲۴ برابر قطر دورگیر و ۳۰۰ میلی متر اختیار شود.» (and «الف- قطر دورگیرها کم تر از ۸ میلی متر نباشد.»). Mabhas 9 does not define «ارتفاع موثر مقطع» anywhere: its symbols/definitions section 9-2-2 (PDF pp. 36–37 / printed folios 16–17) defines `h` as «ضخامت، ارتفاع یا عمق کلی یک عضو» (the *overall* member height/depth) and defines `h_ef` as «عمق مؤثر جای گذاری مهار», and the shear chapter defines `d` as «عمق موثر مقطع» (Clause 9-8-4-3, Eq. 9-8-9, PDF p. 137 / folio 117) — i.e. every defined "effective" section quantity in this code is an effective **depth**. The source therefore neither defines the named quantity nor selects between `h`, `d` and any other measure. The implemented `section_height_mm / 4` is the **more permissive** of the plausible readings (`h/4 > d/4`), so executing it as verified could under-reinforce. The rule is fail-closed until the source defines the term; the record and the engine arithmetic are retained unchanged for re-verification. The clause identity and the other limits remain source-confirmed (see the source-verification update above). Evidence: `phase2f-source-442-472/EFFECTIVE_SECTION_HEIGHT_DEFINITION_CHECK_2026-10-18.md` and the images it cites (clause lines, the 9-2-2 symbols rows, the 9-8-4-3 symbol statement).
+Applicability: medium-ductility seismic beam transverse reinforcement. Required Inputs: section_height_mm, longitudinal_bar_diameter_mm, tie_diameter_mm, provided_spacing_mm. **BLOCKED: no PASS or FAIL is reachable** — the status gate rejects the call before the input guards run, so the documented MISSING_*/INVALID_INPUT/FAIL behaviours are currently unreachable. Dependencies: none.
+Units: mm. Fail-closed as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_seismic_tie_spacing_medium` — always returns `UNVERIFIED_RULE_BLOCKED` (diagnostic `UNVERIFIED_STATUS_BLOCKED`), in every jurisdiction, including `MABHAS_9_COMPLIANCE`.
 
 ## BG-TRANS-TIE-DIA-001 — Minimum Tie Diameter (Clause 9-21-6-2-2)
 
@@ -2019,7 +2417,9 @@ Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.eva
 
 Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 468 | Printed 448
 
-Formula / Requirement: (الف) clear spacing ≥ max(d_agg/3, 25 mm); (ب) pitch ≤ 75 mm.
+Formula / Requirement: (الف) clear spacing ≥ max((4/3) × d_agg, 25 mm); (ب) pitch ≤ 75 mm.
+
+**Aggregate factor re-read from the primary page image (2026-10-21).** Clause 9-21-6-3-1(الف) prints, verbatim: «الف- حداقل ۱/۳۳ برابر اندازه‌ی بزرگ‌ترین سنگ‌دانه و ۲۵ میلی‌متر.» Same Persian decimal «۱/۳۳» = 1.33 as Clause 9-21-6-2-1(الف) (see that entry for the full notation argument). Corroboration: the companion "25 mm" term is the very term Clause 9-21-2-1-1(الف) pairs with the (4/3) × d_agg aggregate term, and Clause 9-21-6-3-1 explicitly cross-references those longitudinal clear-spacing clauses. The implemented factor 4/3 = 1.3333… is ≥ the printed 1.33, so the implemented limit is never **less** restrictive than the printed value. Evidence: `phase2f-source-442-472/h12-p468-full-6x.png` (PDF p. 468 / printed folio 448). Full record: `docs/ENGINEERING_TRANSVERSE_CLEAR_SPACING_FACTOR_AUDIT_2026-10-21.md`.
 Applicability: spiral transverse reinforcement. Required Inputs: provided_clear_spacing_mm, provided_pitch_mm, aggregate_size_mm (missing → BLOCKED; malformed → INVALID_INPUT). Either limit violated → FAIL.
 Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.evaluate_spiral_spacing`.
 
@@ -2057,7 +2457,7 @@ Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.eva
 
 ## BG-TRANS-SEISMIC-HOOK-001 — Seismic Hook Geometry (Clause 9-21-2-2-4)
 
-Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 442 | Printed 442
+Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 442 | Printed 422
 
 Formula / Requirement: a seismic hook (قلاب لرزه‌ای) has a bend of at least 135° and a straight extension after the bend of at least 6·d_b **or** 75 mm; in circular دورگیر (دورگیرهای دایروی) the bend may be at least 90°. The geometry is stated inline in 9-21-2-2-4; the terminological phrase «مطابق تعریف فصل ۹-۲۰» is NOT a dependency on Chapter 9-20 and Chapter 9-20 is never imported.
 Applicability: seismic-hook geometry anchor for the Clause 9-21-6-4 دورگیر and Clause 9-21-6-2-7-الف seismic-hook rules. Required Inputs: circular_dorgir (bool; selects the 90° vs 135° bend minimum), bend_angle_deg, straight_extension_mm, bar_diameter_mm (missing → BLOCKED; malformed / bend > 180° / non-bool circular → INVALID_INPUT). Dependencies: none.
@@ -2097,7 +2497,7 @@ Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.eva
 
 ## BG-TRANS-STANDARD-HOOK-001 — Standard Transverse-Bar Hook Geometry (Clause 9-21-2-2-2 & Table 9-21-2)
 
-Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 442–443 | Printed 442–443
+Status: VERIFIED | Type: CODE_RULE | Source: Mabhas 9 (1399, 5th ed.) | PDF 442–443 | Printed 422–423
 
 Formula / Requirement: Clause 9-21-2-2-2 — standard hooks for transverse bars shall comply with Table 9-21-2 and the hook shall enclose a longitudinal bar. Table 9-21-2 (verified verbatim, PDF 443): for BOTH the 90° and 135° standard hooks, d_b 10–16 mm → minimum inner bend diameter 4·d_b and straight extension max(6·d_b, 75 mm); d_b 18–25 mm → minimum inner bend diameter 6·d_b and straight extension 12·d_b. Implemented for the 90° and 135° hooks only. The 180° hook (also printed in Table 9-21-2 with the same geometry) is a distinct configuration not exercised by any §9-21-6 rule in this stage and is deterministically BLOCKED (deferred, trivially promotable later). Unsupported diameter ranges are BLOCKED and never interpolated: d_b < 10 mm and d_b > 25 mm are outside the table; d_b = 17 mm falls in the gap between the printed 10–16 mm and 18–25 mm rows.
 Applicability: standard transverse-bar hook geometry (§9-21-2-2-2 / Table 9-21-2). Required Inputs: hook_angle_deg (90 or 135), bar_diameter_mm, inner_bend_diameter_mm, straight_extension_mm, encloses_longitudinal_bar (bool) (missing → BLOCKED; malformed / non-bool enclosure → INVALID_INPUT; unsupported angle/diameter → BLOCKED; non-enclosing / under-size bend / under-size extension → FAIL). Dependencies: none.
@@ -2160,3 +2560,70 @@ Units: mm. Executable as `beamgenius.engine.transverse_reinforcement_mabhas9.eva
 - `BG-TRANS-SPIRAL-SPLICE-SEL-PENDING` (9-21-6-3-5-الف, PDF 468 / Printed 448): welded/mechanical spiral-splice route. BLOCKED — depends on Clause 9-21-4-7 (registered dependency `BG-DEV-SPLICE-WELDED-MECH-PENDING`), itself blocked (transitive UNVERIFIED_RULE_BLOCKED). **Stage H.18 (audit-only, no status change)** traced the route edge-by-edge and corrected the blanket reason: the NBC Chapter 10 requirement (§9-21-4-7-3) binds the **welded** sub-branch only, so it is **not** a blocker of the mechanical sub-branch; the mechanical route is instead blocked by **§9-21-4-7-5** (cover obligation with no numeric threshold and no device-enlargement datum — `AMBIGUITY`, primary) and **§9-21-4-7-6** (1.25·f_y requirement on a proprietary device's capacity — `INPUT_MODEL_GAP`/`EXTERNAL_DEPENDENCY`, secondary). §9-21-4-7-4 carries no predicate; -7-7/-7-8 (750 mm staggering in tension members) are deterministic but not separable (the route is conjunctive — a partial rule would be a false PASS). See `docs/PHASE2F_STAGE_H18_MECHANICAL_SPLICE_ROUTE.md`. (The lap-splice route of Clause 9-21-6-3-5-ب was promoted in Stage H.5 to BG-TRANS-SPIRAL-SPLICE-LAP-SEL-001.)
 
 All five are registered with `execution_allowed=False`, `status=VERIFY_PENDING`, and a `blocked_reason`; the Gatekeeper returns `UNVERIFIED_RULE_BLOCKED` for any attempted execution (the spiral-splice-selection rule additionally reports `TRANSITIVE_DEPENDENCY_BLOCKED` via `BG-DEV-SPLICE-WELDED-MECH-PENDING`). No Section 9-21-6 clause was executed through an unverified branch; Section 9-22 was not started. (Stage H.3 promoted `BG-TRANS-DORGIR-PENDING` to `BG-TRANS-DORGIR-001` and split the deterministic torsion-tie branches; Stage H.5 promoted BG-TRANS-STANDARD-HOOK-001, BG-TRANS-TORSION-TIE-STANDARD-HOOK-001, BG-TRANS-WIRE-TIE-UTIE-001 and BG-TRANS-SPIRAL-SPLICE-LAP-SEL-001, verified against Table 9-21-2 / PDF 443; Stage H.7 promoted BG-TRANS-TIE-ANCHOR-STD-HOOK-001 (Clause 9-21-6-1-3-Alef only) and BG-TRANS-TORSION-TIE-WIRE-ROUTE-001 (the Clause 9-21-6-1-4 route of the (Be) branches); Stage H.8 promoted BG-TRANS-TIE-ANCHOR-JOIST-STD-HOOK-001 (Clause 9-21-6-1-3-Pe only — in joists, d_b <= 12 mm, no f_y gate) and narrowed the two sentinels above again, leaving Section 9-21-6-1-3-Be, Section 9-21-6-1-5, Section 9-21-6-2-3 and Section 9-21-6-3-5-Alef BLOCKED. After H.8 the registry holds 121 rules: 63 executable (60 Mabhas 9 + 3 new Phase 2F rules), 48 blocked and 10 reference-executable.)
+
+---
+
+# Mostofinejad Reference Methodology (Non-Mabhas 9 — Isolated Reference Only)
+
+The following rule is registered as an `ENGINEERING_REFERENCE` from Mostofinejad Vol. 1. It is **not** a Mabhas 9 requirement and never executes under `MABHAS_9_COMPLIANCE`.
+
+## BG-MOST-CSA-RHO-001 — CSA-Form Required Reinforcement Ratio rho (Mostofinejad Example 5-9 Solution Form)
+
+Status: VERIFIED_SOURCE
+Type: ENGINEERING_REFERENCE (isolated reference methodology only; not CODE_RULE)
+Category: CSA_LSD_METHODOLOGY
+Source: Davood Mostofinejad, Reinforced Concrete Structures, Vol. 1
+PDF Page: 224
+Printed Page: 213
+Clause / Equation: Example 5-9 worked-solution form (printed p. 213); closed-form inverse derived from Eq. (5-54) and Eq. (5-55) (printed p. 208 / PDF p. 219)
+Jurisdiction: `MOSTOFINEJAD_METHODOLOGY_ONLY` (execution_allowed=True in that mode only; gatekeeper returns `JURISDICTION_BLOCKED` under `MABHAS_9_COMPLIANCE`)
+Dependencies: `BG-MOST-5-49`, `BG-MOST-5-54`, `BG-MOST-5-55`
+
+Formula / Requirement:
+
+For the CSA limit-states (material-factor) form printed in the worked solution of Example 5-9:
+
+  m_f = (φ_f × f_y) / (α_1 × φ_c × f'c)
+  R_f = M_f / (b × d²)
+  discriminant D = 1 − 2 × m_f × R_f / (φ_f × f_y)
+  ρ = (1 / m_f) × (1 − sqrt(D))
+  A_s = ρ × b × d
+
+Variables / Units:
+
+- b: section width, mm
+- d: effective depth, mm
+- M_f: factored moment in the source's limit-states notation (N·mm; 240 kN·m = 240 × 10^6 N·mm)
+- f'c: concrete compressive strength, MPa (N/mm²)
+- f_y: steel yield strength, MPa
+- φ_f (source symbol; solver argument `phi_s`), φ_c: steel and concrete material reduction factors, dimensionless (open interval (0, 1))
+- α_1: equivalent stress-block coefficient for the source methodology, dimensionless (from `BG-MOST-5-49`; Example 5-9 uses 0.798)
+- m_f: dimensionless; R_f: MPa; discriminant D: dimensionless; ρ: dimensionless; A_s: mm²
+
+Book numeric comparison (Example 5-9, printed p. 213):
+
+Inputs: b = 400 mm, h = 500 mm, d = 500 − 65 = 435 mm, M_f = 240 kN·m, f'c = 35 MPa, f_y = 400 MPa, φ_f = 0.85 (solver `phi_s`), φ_c = 0.65, α_1 = 0.798.
+
+| Quantity | Book displayed (p. 213) | Full-precision engine value |
+| :-- | :-- | :-- |
+| m_f | 18.73 | 18.728139 |
+| R_f | 3.17 MPa | 3.170828 MPa |
+| discriminant D | not printed | 0.650684 |
+| ρ | 0.0103 (rounded display) | 0.010324043 |
+| A_s | 1792 mm² | 1796.3835 mm² |
+| bar selection | 3Φ28 = 1847 mm² (recomputed area 1847.26 mm²) | no bar-selection logic in this rule |
+
+Rounding note: the book's printed A_s = 1792 mm² follows from its displayed rounded ρ = 0.0103 (0.0103 × 400 × 435 = 1792.2 mm²). The full-precision solver gives ≈ 1796.38 mm² (≈ 0.24 % higher). The solver is not forced to 1792 and performs no bar selection. `rho_min`, `rho_max` / Eq. (5-53) (which remains blocked), bar selection, and beam-depth selection are intentionally not part of this rule.
+
+Mostofinejad vs Mabhas 9 distinction:
+
+- This is textbook/reference methodology from Mostofinejad Vol. 1, not an Iranian National Building Regulations (Mabhas 9) requirement, and it is not represented as an executable Mabhas 9 check or code-compliance provision.
+- Under `JurisdictionMode.MABHAS_9_COMPLIANCE`, the central gatekeeper rejects calls to this rule with `JURISDICTION_BLOCKED`. Only under `JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY` is the isolated reference solver allowed to run.
+- Example 5-9 labels the moment `M_f` and uses separate `φ_f`/`φ_c` material factors (solver argument names `phi_s`/`phi_c`); this is not definitionally identical to the Mabhas 9 design strength path (`M_u` with a single φ and the verified Mabhas 9 flexural rules). For Iranian-code compliance use the verified Mabhas 9 rules, e.g. `BG-FLEX-RECT-REQ-AS-001`.
+- Negative discriminant / beyond the single-reinforcement limit returns `INVALID_INPUT` with diagnostic `SECTION_OVERSTRESSED_FOR_SINGLE_REINFORCEMENT`, without clamping or substituting another equation.
+
+Implementation: `src/beamgenius/reference/mostofinejad_ch5.py::solve_mostofinejad_cs_form_rho`; catalog registration `src/beamgenius/registry/catalog.py` (`RULE_BG_MOST_CSA_RHO_001`); tests `tests/test_reference_mostofinejad_examples.py::TestMostofinejadExample5_9` and `tests/test_registry_and_gatekeeper.py`.
+
+Verification Method:
+
+Source verification of Mostofinejad Vol. 1 Example 5-9 (printed p. 213 / PDF p. 224; the PDF page is recorded consistently with rule metadata, derived from the project's +11 offset for Eq. 5-54/5-55 printed p. 208 / PDF p. 219) and its derivation from Eq. (5-54) and Eq. (5-55); numeric regression against the book's displayed values and independent full-precision arithmetic. Supplied source images visually inspected 2026-12-19: `references/mostofinejad/مثال ها/فصل 5/5-9.png` and `5-9 ب.png` (outside the repo working tree; not part of the release manifest). The images show the printed formula with `φ_f` and the worked numbers tabulated above; the source transcription `references/mostofinejad/مثال ها/فصل 5/transcriptions/5-9.txt` is a navigation aid only.

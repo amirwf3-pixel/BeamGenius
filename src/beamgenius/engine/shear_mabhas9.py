@@ -1282,6 +1282,7 @@ def evaluate_mabhas9_concrete_shear_resistance_vc(
         )
     d_mm = d_res.d_mm
     raw_inputs["d_effective_mm"] = d_mm
+    raw_inputs["d_resolution_source"] = d_res.source
 
     # 5. Resolve gross section area Ag and axial stress modifier
     resolved_ag_mm2 = ag_mm2 if ag_mm2 is not None else geometry.bw_mm * geometry.h_mm

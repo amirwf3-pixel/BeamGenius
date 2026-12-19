@@ -7,7 +7,7 @@
 **Baseline HEAD:** `241a2fd` (parent `a66284b`) — *"feat(detiling): implement verified standard hook and spiral tie rules"*
 **origin/main:** `df8067a` — untouched throughout (only the implementation branch is pushed)
 **Source authority:** committed evidence scan `phase2f-source-442-472/` on `origin/main@df8067a`
-**Evidence pages re-checked visually this stage:** PDF 463 (Printed 443), PDF 464 (Printed 444), PDF 443 (Printed 443), PDF 467–468 (Printed 447–448)
+**Evidence pages re-checked visually this stage:** PDF 463 (Printed 443), PDF 464 (Printed 444), PDF 443 (Printed 423), PDF 467–468 (Printed 447–448)
 
 Stage H.7 follows Stage H.6 (`docs/PHASE2F_STAGE_H6_REMAINING_BLOCKER_AUDIT.md`, untracked audit-only deliverable), which audited the five remaining §9-21-6 blockers and found exactly **two implementation candidates** plus **four metadata corrections**. H.7 implements only those two candidates and applies only those four corrections. Nothing else is in scope.
 

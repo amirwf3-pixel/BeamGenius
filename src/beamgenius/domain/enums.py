@@ -125,7 +125,7 @@ class SeismicFrameType(str, Enum):
         reinforcement.
     HIGH_DUCTILITY:
         High-ductility (special) frame. Clause 9-20-6 governs beam transverse
-        reinforcement; the tightest tie-spacing limits of §9-20-6-3-ب apply.
+        reinforcement; the tightest tie-spacing limits of §9-20-6-2-3-2-ب apply.
 
     The frame type is a REQUIRED typed input for any seismic beam
     transverse-reinforcement evaluation; it must never be silently assumed.

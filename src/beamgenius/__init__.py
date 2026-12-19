@@ -53,6 +53,14 @@ from beamgenius.registry import (
     list_reference_executable_rules,
     require_rule,
 )
+from beamgenius.report import (
+    SCHEMA_VERSION as REPORT_SCHEMA_VERSION,
+    ReportStatus,
+    build_design_report,
+    design_report_json,
+    design_report_text,
+    report_status_for,
+)
 
 __version__ = "0.1.0"
 
@@ -105,4 +113,10 @@ __all__ = [
     "run_mabhas9_beam_detailing_workflow",
     "run_mabhas9_flexural_workflow",
     "run_mabhas9_shear_workflow",
+    "REPORT_SCHEMA_VERSION",
+    "ReportStatus",
+    "build_design_report",
+    "design_report_json",
+    "design_report_text",
+    "report_status_for",
 ]

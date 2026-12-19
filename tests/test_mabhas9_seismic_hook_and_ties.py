@@ -3,7 +3,7 @@
 Rules under test (all Mabhas 9, 1399 5th ed.; visually re-verified 2026-10-06
 from the committed evidence scan phase2f-source-442-472 @ df8067a):
 
-- ``BG-TRANS-SEISMIC-HOOK-001`` — Clause 9-21-2-2-4 (PDF p. 442 / Printed p. 442)
+- ``BG-TRANS-SEISMIC-HOOK-001`` — Clause 9-21-2-2-4 (PDF p. 442 / Printed p. 422)
 - ``BG-TRANS-DORGIR-001`` — Clauses 9-21-6-4-1 & 9-21-6-4-2 (PDF p. 470 / Printed p. 450)
 - ``BG-TRANS-TWO-PIECE-TIE-001`` — Clause 9-21-6-1-7 (PDF p. 465 / Printed p. 445)
 - ``BG-TRANS-TORSION-TIE-135HOOK-001`` — Clause 9-21-6-1-6-الف (PDF p. 464 / Printed p. 444)

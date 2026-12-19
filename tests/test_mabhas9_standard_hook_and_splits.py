@@ -4,7 +4,7 @@ Rules under test (all Mabhas 9, 1399 5th ed.; visually re-verified 2026-10-06
 from the committed evidence scan phase2f-source-442-472 @ df8067a):
 
 - ``BG-TRANS-STANDARD-HOOK-001`` — Clause 9-21-2-2-2 & Table 9-21-2
-  (PDF pp. 442-443 / Printed pp. 442-443)
+  (PDF pp. 442-443 / Printed pp. 422-423)
 - ``BG-TRANS-TORSION-TIE-STANDARD-HOOK-001`` — Clause 9-21-6-2-7-الف standard
   135-degree hook option (PDF p. 467 / Printed p. 447), geometry per Table 9-21-2
 - ``BG-TRANS-WIRE-TIE-UTIE-001`` — Clause 9-21-6-1-4 (PDF p. 464 / Printed p. 444)
@@ -680,6 +680,12 @@ def test_no_duplicate_rule_ids() -> None:
     assert len(ids) == len(set(ids))
 
 
-def test_executable_count_is_65() -> None:
-    """Stage H.5 delivered 60 executable rules; H.7 added 2, H.8 added 1, H.14 added 1, H.14-medium added 1."""
-    assert len(list_mabhas9_executable_rules()) == 66
+def test_executable_count_is_66() -> None:
+    """Stage H.5 delivered 60 executable rules; H.7 added 2, H.8 added 1, H.14 added 1,
+    H.14-medium added 1, and 2026-10-18 demoted the 2 seismic tie-spacing rules
+    (undefined effective-section-height term) -> 64; registering the verified
+    BG-INTEG-PERIMETER-001 (Clause 9-11-6-6-1) added 1 -> 65; registering the
+    verified BG-SUPPORT-POS-001 (Clauses 9-11-6-3-1 / 9-11-6-3-2) added 1 -> 66."""
+    # 68 since BG-ANCH-SUPPORT-001 (Clause 9-11-6-3-3) was registered as
+    # VERIFIED + executable on 2026-10-23.
+    assert len(list_mabhas9_executable_rules()) == 68

@@ -28,7 +28,9 @@ from beamgenius.registry import (
 
 def test_mabhas9_executable_rules_exact_set() -> None:
     executable_ids = tuple(rule.rule_id for rule in list_mabhas9_executable_rules())
-    assert len(executable_ids) == 66
+    # 68 since BG-ANCH-SUPPORT-001 (Clause 9-11-6-3-3) was registered as
+    # VERIFIED + executable on 2026-10-23.
+    assert len(executable_ids) == 68
     assert executable_ids == (
         "BG-FLEX-MIN-001",
         "BG-FLEX-STRESS-BLOCK",
@@ -74,8 +76,6 @@ def test_mabhas9_executable_rules_exact_set() -> None:
         "BG-TRANS-TIE-SHEAR-EXTENT-001",
         "BG-TRANS-CLOSED-TIE-LAP-001",
         "BG-TRANS-TIE-SPACING-001",
-        "BG-TRANS-SEISMIC-TIE-SPACING-HIGH-001",
-        "BG-TRANS-SEISMIC-TIE-SPACING-MEDIUM-001",
         "BG-TRANS-TIE-DIA-001",
         "BG-TRANS-RECT-TIE-001",
         "BG-TRANS-CIRC-TIE-001",
@@ -96,6 +96,10 @@ def test_mabhas9_executable_rules_exact_set() -> None:
         "BG-TRANS-TIE-ANCHOR-STD-HOOK-001",
         "BG-TRANS-TORSION-TIE-WIRE-ROUTE-001",
         "BG-TRANS-TIE-ANCHOR-JOIST-STD-HOOK-001",
+        "BG-INTEG-PERIMETER-001",
+        "BG-SUPPORT-POS-001",
+        "BG-ANCH-SUPPORT-001",
+        "BG-FLEX-EXT-001",
     )
     for rule in list_mabhas9_executable_rules():
         assert rule.status == VerificationStatus.VERIFIED
@@ -117,6 +121,9 @@ def test_isolated_reference_executable_rules_exact_set() -> None:
         "BG-MOST-5-55",
         "BG-MOST-5-56",
         "BG-MOST-5-61",
+        # Example 5-9 solution form: CSA-form rho derived from Eq. (5-54)/(5-55).
+        # Added deliberately in the same reviewed change as RULE_BG_MOST_CSA_RHO_001.
+        "BG-MOST-CSA-RHO-001",
     )
     for rule in list_reference_executable_rules():
         assert rule.status == VerificationStatus.VERIFIED_SOURCE
@@ -332,4 +339,68 @@ def test_aud_07_build_blocked_workflow_trace_preserves_unit_metadata() -> None:
         additional_context="Straight bar development",
     )
     assert step_default_unit.unit == "UNAVAILABLE"
+
+
+# ---------------------------------------------------------------------------
+# Metadata corrections for four VERIFY_PENDING rules (visually verified against
+# Mabhas 9 PDF pages 224-226 / printed pages 204-206, 2026-10-17).
+# These tests assert ONLY the corrected clause/page metadata fields. They do
+# not change status, execution_allowed, dependencies, or blocked_reason.
+# ---------------------------------------------------------------------------
+
+
+def test_bg_flex_ext_pending_clause_and_pages_corrected() -> None:
+    rule = require_rule("BG-FLEX-EXT-PENDING")
+    assert rule.status == VerificationStatus.VERIFY_PENDING
+    assert rule.execution_allowed is False
+    assert rule.pdf_page == 224
+    assert rule.printed_page == 204
+    assert rule.clause_or_equation == "Clause 9-11-6-2-4"
+    assert rule.symbolic_formula == "Extension >= Ld"
+    assert rule.dependencies == ("BG-DEV-LENGTH-PENDING",)
+
+
+def test_bg_cutoff_cond_pending_clause_and_pages_corrected() -> None:
+    rule = require_rule("BG-CUTOFF-COND-PENDING")
+    assert rule.status == VerificationStatus.VERIFY_PENDING
+    assert rule.execution_allowed is False
+    assert rule.pdf_page == 224
+    assert rule.printed_page == 204
+    assert rule.clause_or_equation == "Clause 9-11-6-2-5"
+    assert rule.dependencies == ()
+
+
+def test_bg_neg_ext_pending_clause_and_pages_corrected() -> None:
+    rule = require_rule("BG-NEG-EXT-PENDING")
+    assert rule.status == VerificationStatus.VERIFY_PENDING
+    assert rule.execution_allowed is False
+    assert rule.pdf_page == 224
+    assert rule.printed_page == 204
+    assert rule.clause_or_equation == "Clause 9-11-6-2-6"
+    assert rule.dependencies == ()
+
+
+def test_bg_pos_simple_pending_clause_and_pages_corrected() -> None:
+    rule = require_rule("BG-POS-SIMPLE-PENDING")
+    assert rule.status == VerificationStatus.VERIFY_PENDING
+    assert rule.execution_allowed is False
+    assert rule.pdf_page == 225
+    assert rule.printed_page == 205
+    assert rule.clause_or_equation == "Clause 9-11-6-3-1"
+    assert rule.symbolic_formula == ">= 1/3 As,max+ extended >= 150 mm into support"
+    assert rule.dependencies == ()
+
+
+def test_corrected_rules_still_blocked_in_mabhas9_mode() -> None:
+    for rule_id in (
+        "BG-FLEX-EXT-PENDING",
+        "BG-CUTOFF-COND-PENDING",
+        "BG-NEG-EXT-PENDING",
+        "BG-POS-SIMPLE-PENDING",
+    ):
+        decision = evaluate_rule_gate(
+            rule_id, active_jurisdiction=JurisdictionMode.MABHAS_9_COMPLIANCE
+        )
+        assert not decision.allowed
+        assert decision.blocked_outcome == EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
 

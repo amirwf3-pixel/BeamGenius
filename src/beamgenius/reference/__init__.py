@@ -21,6 +21,7 @@ from beamgenius.reference.mostofinejad_ch5 import (
     evaluate_mostofinejad_eq_5_55_mr,
     evaluate_mostofinejad_eq_5_56_mr_rho,
     evaluate_mostofinejad_eq_5_61_check,
+    solve_mostofinejad_cs_form_rho,
     solve_mostofinejad_flexural_steel_from_kn,
 )
 
@@ -45,5 +46,6 @@ __all__ = [
     "evaluate_mostofinejad_eq_5_55_mr",
     "evaluate_mostofinejad_eq_5_56_mr_rho",
     "evaluate_mostofinejad_eq_5_61_check",
+    "solve_mostofinejad_cs_form_rho",
     "solve_mostofinejad_flexural_steel_from_kn",
 ]

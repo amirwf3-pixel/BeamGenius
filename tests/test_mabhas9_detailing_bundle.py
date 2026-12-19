@@ -126,10 +126,10 @@ def test_bundle_registry_metadata_verified() -> None:
         assert rule.category.value == "CODE_RULE", rule.rule_id
         assert rule.execution_allowed is True, rule.rule_id
         assert "9-21-5-" in rule.clause_or_equation, rule.rule_id
-    assert RULE_BG_DETAIL_BUNDLE_001.pdf_page == 462
+    assert RULE_BG_DETAIL_BUNDLE_001.pdf_page == 461
     assert RULE_BG_DETAIL_BUNDLE_001.printed_page == 441
     for rule in rules[1:]:
-        assert rule.pdf_page == 463, rule.rule_id
+        assert rule.pdf_page == 462, rule.rule_id
         assert rule.printed_page == 442, rule.rule_id
 
 

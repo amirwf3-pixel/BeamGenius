@@ -51,6 +51,19 @@ from beamgenius.engine.detailing_bundle_mabhas9 import (
     evaluate_bundle_plane_arrangement,
     evaluate_bundle_transverse_reinforcement,
 )
+from beamgenius.engine.development_lap_splice_mabhas9 import (
+    SpliceMethod,
+)
+from beamgenius.engine.integrity_mabhas9 import (
+    evaluate_structural_integrity_perimeter_beam,
+)
+from beamgenius.engine.flexural_extension_mabhas9 import (
+    evaluate_flexural_extension_beyond_cutoff,
+)
+from beamgenius.engine.support_reinforcement_mabhas9 import (
+    SupportContinuationType,
+    evaluate_positive_reinforcement_support_continuation,
+)
 from beamgenius.engine.shear_mabhas9 import (
     evaluate_concrete_shear_capacity_vc,
     evaluate_full_shear_capacity,
@@ -85,6 +98,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_DETAIL_TRANS_DIA_001,
     RULE_BG_DETAIL_TRANS_DIA_PENDING,
     RULE_BG_DEV_LENGTH_PENDING,
+    RULE_BG_FLEX_EXT_001,
     RULE_BG_FLEX_EXT_PENDING,
     RULE_BG_FLEX_MIN_001,
     RULE_BG_FLEX_RECT_SINGLY_001,
@@ -92,6 +106,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_FLEX_TBEAM_B_EFF_001,
     RULE_BG_INTEG_ANCHOR_PENDING,
     RULE_BG_INTEG_COL_PENDING,
+    RULE_BG_INTEG_PERIMETER_001,
     RULE_BG_INTEG_REINF_PENDING,
     RULE_BG_MABHAS9_FLEX_CAP_BLOCKED,
     RULE_BG_NEG_EXT_PENDING,
@@ -107,6 +122,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_SHEAR_VS_MAX_001,
     RULE_BG_SHEAR_VS_MAX_BLOCKED,
     RULE_BG_SKIN_REINF_PENDING,
+    RULE_BG_SUPPORT_POS_001,
     RULE_BG_TABLE_2_11_99_PENDING,
     RULE_BG_TORSION_PENDING,
 )
@@ -505,6 +521,26 @@ def run_mabhas9_beam_check(
     single_bar_development_length_mm: Optional[float] = None,
     bundle_is_bundle_to_bundle_lap: Optional[bool] = None,
     bundle_laps_overlap: Optional[bool] = None,
+    integrity_is_perimeter_beam: Optional[bool] = None,
+    integrity_as_max_positive_mm2: Optional[float] = None,
+    integrity_as_support_negative_mm2: Optional[float] = None,
+    integrity_as_continuous_positive_provided_mm2: Optional[float] = None,
+    integrity_continuous_positive_bar_count: Optional[int] = None,
+    integrity_as_continuous_negative_provided_mm2: Optional[float] = None,
+    integrity_continuous_negative_bar_count: Optional[int] = None,
+    integrity_is_enclosed_by_closed_stirrups_over_clear_span: (
+        Optional[bool]
+    ) = None,
+    integrity_splice_method: Optional[SpliceMethod] = None,
+    support_type: Optional[SupportContinuationType] = None,
+    support_as_max_positive_mm2: Optional[float] = None,
+    support_as_positive_into_support_mm2: Optional[float] = None,
+    support_embedment_length_mm: Optional[float] = None,
+    support_is_primary_lateral_load_resisting: Optional[bool] = None,
+    support_develops_fy_at_support_face: Optional[bool] = None,
+    support_is_precast_beam: Optional[bool] = None,
+    flexural_extension_provided_mm: Optional[float] = None,
+    flexural_extension_required_development_length_mm: Optional[float] = None,
     requested_rule_ids: Sequence[str] = DEFAULT_MABHAS9_CHECK_RULES,
     jurisdiction_mode: JurisdictionMode = JurisdictionMode.MABHAS_9_COMPLIANCE,
 ) -> BeamComplianceReport:
@@ -573,6 +609,66 @@ def run_mabhas9_beam_check(
                     s_provided_mm=s_provided_mm,
                     st_provided_mm=st_provided_mm,
                     require_provided_stirrups=True,
+                    jurisdiction_mode=jurisdiction_mode,
+                )
+            )
+        elif rule_id == RULE_BG_INTEG_PERIMETER_001.rule_id:
+            steps.append(
+                evaluate_structural_integrity_perimeter_beam(
+                    is_perimeter_beam=integrity_is_perimeter_beam,
+                    as_max_positive_mm2=integrity_as_max_positive_mm2,
+                    as_support_negative_mm2=(
+                        integrity_as_support_negative_mm2
+                    ),
+                    as_continuous_positive_provided_mm2=(
+                        integrity_as_continuous_positive_provided_mm2
+                    ),
+                    continuous_positive_bar_count=(
+                        integrity_continuous_positive_bar_count
+                    ),
+                    as_continuous_negative_provided_mm2=(
+                        integrity_as_continuous_negative_provided_mm2
+                    ),
+                    continuous_negative_bar_count=(
+                        integrity_continuous_negative_bar_count
+                    ),
+                    is_enclosed_by_closed_stirrups_over_clear_span=(
+                        integrity_is_enclosed_by_closed_stirrups_over_clear_span
+                    ),
+                    splice_method=integrity_splice_method,
+                    jurisdiction_mode=jurisdiction_mode,
+                )
+            )
+        elif rule_id == RULE_BG_SUPPORT_POS_001.rule_id:
+            steps.append(
+                evaluate_positive_reinforcement_support_continuation(
+                    support_type=support_type,
+                    as_max_positive_mm2=support_as_max_positive_mm2,
+                    as_positive_into_support_mm2=(
+                        support_as_positive_into_support_mm2
+                    ),
+                    support_embedment_length_mm=(
+                        support_embedment_length_mm
+                    ),
+                    is_primary_lateral_load_resisting=(
+                        support_is_primary_lateral_load_resisting
+                    ),
+                    develops_fy_at_support_face=(
+                        support_develops_fy_at_support_face
+                    ),
+                    is_precast_beam=support_is_precast_beam,
+                    jurisdiction_mode=jurisdiction_mode,
+                )
+            )
+        elif rule_id == RULE_BG_FLEX_EXT_001.rule_id:
+            steps.append(
+                evaluate_flexural_extension_beyond_cutoff(
+                    provided_extension_beyond_cutoff_mm=(
+                        flexural_extension_provided_mm
+                    ),
+                    required_development_length_mm=(
+                        flexural_extension_required_development_length_mm
+                    ),
                     jurisdiction_mode=jurisdiction_mode,
                 )
             )

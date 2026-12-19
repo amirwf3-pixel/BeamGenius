@@ -136,3 +136,5 @@ Existing verified flexural-capacity implementation is separate from As-required 
 
 Engineering goal:
 Produce economical, deterministic, traceable RC beam reinforcement that satisfies the governing code. The system is intended for professional/company use, not as a demo or chatbot.
+
+Governance of "economical" (clarified 2026-10-21): the approved candidate-selection project rule `BG-PROJ-SEL-001` (`docs/OPTIMIZATION_SPEC.md`) ranks arrangements by **steel area** only. No monetary cost model (unit prices, fabrication rates, placement labour) exists in this project, so the engine makes **no claim about monetary cost**, and "economical" above is a statement of intent, not a verified optimisation objective. A cost claim requires an explicit, defensible cost model recorded alongside the policy.

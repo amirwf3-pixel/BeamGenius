@@ -95,6 +95,9 @@ def geometry_top_bar_false() -> BeamGeometry:
         clear_cover_mm=40.0,
         stirrup_diameter_mm=10.0,
         top_bar_placement=False,
+        # The layout development length fails closed on an unknown bundling
+        # state: the caller must declare the arrangement unbundled.
+        is_bundled=False,
     )
 
 
@@ -109,6 +112,7 @@ def geometry_top_bar_true() -> BeamGeometry:
         clear_cover_mm=40.0,
         stirrup_diameter_mm=10.0,
         top_bar_placement=True,
+        is_bundled=False,
     )
 
 
@@ -123,6 +127,7 @@ def geometry_top_bar_none() -> BeamGeometry:
         clear_cover_mm=40.0,
         stirrup_diameter_mm=10.0,
         top_bar_placement=None,
+        is_bundled=False,
     )
 
 
@@ -586,17 +591,27 @@ class TestLdStepsCollection:
 
 
 # ---------------------------------------------------------------------------
-# Test 7: Mixed-diameter candidates → blocked with SINGLE_DIAMETER_REQUIRED_PHASE_B
+# Test 7: Mixed-diameter candidates -> layout-level development length
 # ---------------------------------------------------------------------------
 
-class TestMixedDiameterBlocked:
-    def test_mixed_diameter_candidate_blocked(
+class TestMixedDiameterLayoutDevelopmentLength:
+    """A mixed-diameter layout now receives a COMPUTED development length.
+
+    Before 2026-10-21 it was blocked with SINGLE_DIAMETER_REQUIRED_PHASE_B,
+    because the verified per-bar evaluator (Eq. 9-21-1) could only be applied
+    to a single diameter. The layout-level composition
+    (``engine.development_length_layout_mabhas9``) applies the verified rule
+    once per distinct diameter and combines the results as the largest
+    per-diameter value, in the manner of Clauses 9-21-4-2 and 9-21-4-5-2.
+    """
+
+    def test_mixed_diameter_candidate_is_computed(
         self,
         geometry_top_bar_false: BeamGeometry,
         concrete_with_weight_class: ConcreteMaterial,
         rebar_with_all_classifications: RebarMaterial,
     ) -> None:
-        """Two-size candidate gets SINGLE_DIAMETER_REQUIRED_PHASE_B, not a computation."""
+        """A two-size candidate gets a COMPUTED layout development length."""
         res = _run_orchestration(
             geometry=geometry_top_bar_false,
             concrete=concrete_with_weight_class,
@@ -609,39 +624,60 @@ class TestMixedDiameterBlocked:
             if len(cr.candidate.groups) > 1
         ]
         assert len(mixed_indices) > 0, "Expected at least one mixed-diameter candidate"
-        # Every mixed-diameter candidate must have a blocked ld_check with the
-        # SINGLE_DIAMETER_REQUIRED_PHASE_B diagnostic and final_result=None
         for i in mixed_indices:
             cr = res["results"][i]
             ld = res["ld_steps"][i]
             assert cr.ld_check is ld
-            assert ld.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
-            assert ld.final_result is None
+            assert ld.outcome is EvaluationOutcome.COMPUTED
+            assert ld.final_result is not None
+            assert ld.final_result > 0.0
             codes = {d.code for d in ld.diagnostics}
-            assert "SINGLE_DIAMETER_REQUIRED_PHASE_B" in codes
-        # No COMPUTED trace may exist for any mixed-diameter candidate
-        for i in mixed_indices:
-            ld = res["ld_steps"][i]
-            assert ld.outcome is not EvaluationOutcome.COMPUTED
+            assert "SINGLE_DIAMETER_REQUIRED_PHASE_B" not in codes
+            # The per-diameter composition is reported, so the layout value is
+            # auditable rather than a single opaque number.
+            intermediates = ld.intermediate_values
+            assert intermediates["number_of_distinct_diameters"] == 2.0
+            assert intermediates["ld_layout_mm"] == pytest.approx(
+                ld.final_result, rel=1e-12
+            )
 
-    def test_mixed_diameter_does_not_use_max_db(
+    def test_mixed_diameter_layout_length_is_the_largest_per_diameter_value(
         self,
         geometry_top_bar_false: BeamGeometry,
         concrete_with_weight_class: ConcreteMaterial,
         rebar_with_all_classifications: RebarMaterial,
     ) -> None:
-        """The blocked step must NOT contain a computed l_d value."""
+        """The layout length is the largest per-diameter value, and it is NOT
+        a representative-diameter value computed with the layout's own gap:
+        the larger diameter is evaluated with the conservative equivalent
+        clear spacing, which can only increase its development length."""
         res = _run_orchestration(
             geometry=geometry_top_bar_false,
             concrete=concrete_with_weight_class,
             rebar=rebar_with_all_classifications,
             allow_mixed=True,
         )
+        checked = 0
         for i, cr in enumerate(res["results"]):
-            if len(cr.candidate.groups) > 1:
-                ld = res["ld_steps"][i]
-                assert ld.final_result is None
-                assert ld.outcome is EvaluationOutcome.UNVERIFIED_RULE_BLOCKED
+            if len(cr.candidate.groups) <= 1:
+                continue
+            ld = res["ld_steps"][i]
+            assert ld.outcome is EvaluationOutcome.COMPUTED
+            intermediates = ld.intermediate_values
+            per_diameter = [
+                value
+                for key, value in intermediates.items()
+                if key.startswith("ld_diameter_")
+            ]
+            assert len(per_diameter) == 2
+            assert ld.final_result == pytest.approx(max(per_diameter), rel=1e-12)
+            # The governing diameter is the one that produced the layout value.
+            governing = intermediates["governing_diameter_mm"]
+            assert governing == max(
+                float(g.bar_diameter_mm) for g in cr.candidate.groups
+            )
+            checked += 1
+        assert checked > 0
 
 
 # ---------------------------------------------------------------------------

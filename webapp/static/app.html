@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BeamGenius — محیط طراحی تیر بتن‌آرمه بر پایه مبحث نهم مقررات ملی ساختمان ایران">
+  <title>BeamGenius — برنامه طراحی تیر</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23165b73'/%3E%3Crect x='10' y='9' width='20' height='22' rx='2' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='14' cy='25' r='2.1' fill='white'/%3E%3Ccircle cx='20' cy='25' r='2.1' fill='white'/%3E%3Ccircle cx='26' cy='25' r='2.1' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/app.js" defer></script>
+</head>
+<body class="app-body">
+  <a class="skip-link" href="#main-content">پرش به محتوای اصلی</a>
+
+  <header class="app-header no-print">
+    <div class="header-inner">
+      <a class="brand" href="/" aria-label="BeamGenius — صفحه خانه">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="36" height="36" focusable="false">
+            <rect x="3" y="3" width="34" height="34" rx="8" fill="currentColor" opacity="0.10"></rect>
+            <rect x="10" y="9" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="14" cy="25" r="2.1" fill="currentColor"></circle>
+            <circle cx="20" cy="25" r="2.1" fill="currentColor"></circle>
+            <circle cx="26" cy="25" r="2.1" fill="currentColor"></circle>
+            <path d="M10 18h20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2.5"></path>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <strong>BeamGenius</strong>
+          <small>محیط طراحی تیر بتن‌آرمه — مبحث نهم</small>
+        </span>
+      </a>
+      <div class="header-tools">
+        <span id="service-status" class="service-pill" role="status">در حال بررسی سرویس…</span>
+        <nav class="top-nav" aria-label="ناوبری اصلی">
+          <a href="/">خانه</a>
+          <a href="/docs" target="_blank" rel="noopener">مستندات API</a>
+        </nav>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="workspace">
+    <section class="panel form-panel" aria-labelledby="form-title">
+      <div class="panel-heading">
+        <div>
+          <span class="eyebrow">ورودی طراحی</span>
+          <h1 id="form-title">مشخصات تیر</h1>
+        </div>
+        <button type="button" id="load-sample-btn" class="btn btn-ghost btn-small">بارگذاری داده نمونه</button>
+      </div>
+      <p class="panel-lead">
+        ورودی‌ها را با واحدهای مشخص وارد کنید. محاسبه، کنترل قوانین و تولید گزارش به‌طور کامل در موتور
+        فریز‌شده BeamGenius روی سرور انجام می‌شود.
+      </p>
+
+      <div id="form-error" class="alert alert-error" role="alert" tabindex="-1" hidden></div>
+
+      <form id="design-form" novalidate>
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">الف</span> هندسه تیر</legend>
+          <div class="fields-grid">
+            <div class="field" data-field="bw_mm">
+              <div class="field-head">
+                <label for="bw_mm">عرض مقطع <span class="symbol">b<sub>w</sub></span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="bw_mm" name="bw_mm" type="number" inputmode="decimal" step="any" placeholder="400" required aria-describedby="bw_mm-help bw_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="bw_mm-help">عرض جان تیر</p>
+              <p class="field-error" id="bw_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="h_mm">
+              <div class="field-head">
+                <label for="h_mm">ارتفاع کل مقطع <span class="symbol">h</span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="h_mm" name="h_mm" type="number" inputmode="decimal" step="any" placeholder="500" required aria-describedby="h_mm-help h_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="h_mm-help">ارتفاع کل تیر</p>
+              <p class="field-error" id="h_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="d_effective_mm">
+              <div class="field-head">
+                <label for="d_effective_mm">عمق مؤثر <span class="symbol">d</span></label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="d_effective_mm" name="d_effective_mm" type="number" inputmode="decimal" step="any" placeholder="435" aria-describedby="d_effective_mm-help d_effective_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="d_effective_mm-help">در صورت خالی بودن، موتور بر اساس هندسه و میلگردها تصمیم می‌گیرد؛ باید کمتر از ارتفاع کل باشد.</p>
+              <p class="field-error" id="d_effective_mm-error" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">ب</span> مشخصات بتن</legend>
+          <div class="fields-grid">
+            <div class="field" data-field="fc_prime_mpa">
+              <div class="field-head">
+                <label for="fc_prime_mpa">مقاومت مشخصه فشاری بتن <span class="symbol">f′<sub>c</sub></span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="fc_prime_mpa" name="fc_prime_mpa" type="number" inputmode="decimal" step="any" placeholder="35" required aria-describedby="fc_prime_mpa-help fc_prime_mpa-error">
+                <span class="unit" aria-hidden="true">MPa</span>
+              </div>
+              <p class="field-help" id="fc_prime_mpa-help">مقاومت فشاری مشخصه بتن</p>
+              <p class="field-error" id="fc_prime_mpa-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="concrete_weight_class">
+              <div class="field-head">
+                <label for="concrete_weight_class">رده وزن بتن</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="concrete_weight_class" name="concrete_weight_class" aria-describedby="concrete_weight_class-help concrete_weight_class-error">
+                <option value="NORMAL_WEIGHT" selected>بتن معمولی (NORMAL_WEIGHT)</option>
+                <option value="LIGHTWEIGHT">بتن سبک (LIGHTWEIGHT)</option>
+              </select>
+              <p class="field-help" id="concrete_weight_class-help">پیش‌فرض: بتن معمولی</p>
+              <p class="field-error" id="concrete_weight_class-error" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">ج</span> مشخصات فولاد میلگرد</legend>
+          <div class="fields-grid">
+            <div class="field" data-field="fy_mpa">
+              <div class="field-head">
+                <label for="fy_mpa">تنش تسلیم فولاد طولی <span class="symbol">f<sub>y</sub></span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="fy_mpa" name="fy_mpa" type="number" inputmode="decimal" step="any" placeholder="400" required aria-describedby="fy_mpa-help fy_mpa-error">
+                <span class="unit" aria-hidden="true">MPa</span>
+              </div>
+              <p class="field-help" id="fy_mpa-help">حد تسلیم مشخصه میلگرد کششی</p>
+              <p class="field-error" id="fy_mpa-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="fyt_mpa">
+              <div class="field-head">
+                <label for="fyt_mpa">تنش تسلیم فولاد عرضی <span class="symbol">f<sub>yt</sub></span></label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="fyt_mpa" name="fyt_mpa" type="number" inputmode="decimal" step="any" placeholder="400" aria-describedby="fyt_mpa-help fyt_mpa-error">
+                <span class="unit" aria-hidden="true">MPa</span>
+              </div>
+              <p class="field-help" id="fyt_mpa-help">در صورت خالی بودن از پیش‌فرض موتور استفاده می‌شود.</p>
+              <p class="field-error" id="fyt_mpa-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="steel_grade">
+              <div class="field-head">
+                <label for="steel_grade">گرید فولاد</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="steel_grade" name="steel_grade" aria-describedby="steel_grade-help steel_grade-error">
+                <option value="S340">S340</option>
+                <option value="S350">S350</option>
+                <option value="S400" selected>S400</option>
+                <option value="S420">S420</option>
+                <option value="S500">S500</option>
+                <option value="S520">S520</option>
+              </select>
+              <p class="field-help" id="steel_grade-help">پیش‌فرض: S400</p>
+              <p class="field-error" id="steel_grade-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="coating_class">
+              <div class="field-head">
+                <label for="coating_class">پوشش میلگرد</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="coating_class" name="coating_class" aria-describedby="coating_class-help coating_class-error">
+                <option value="UNCOATED_OR_GALVANIZED" selected>بدون پوشش یا گالوانیزه (UNCOATED_OR_GALVANIZED)</option>
+                <option value="EPOXY_OR_DUAL_COATED">اپوکسی یا دوپوشش (EPOXY_OR_DUAL_COATED)</option>
+              </select>
+              <p class="field-help" id="coating_class-help">پیش‌فرض: بدون پوشش یا گالوانیزه</p>
+              <p class="field-error" id="coating_class-error" hidden></p>
+            </div>
+
+            <div class="field field-span-2" data-field="longitudinal_yield_strength_mpa">
+              <div class="field-head">
+                <label for="longitudinal_yield_strength_mpa">تنش تسلیم صریح فولاد طولی برای قوانین خاموت</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="longitudinal_yield_strength_mpa" name="longitudinal_yield_strength_mpa" type="number" inputmode="decimal" step="any" placeholder="400" aria-describedby="longitudinal_yield_strength_mpa-help longitudinal_yield_strength_mpa-error">
+                <span class="unit" aria-hidden="true">MPa</span>
+              </div>
+              <p class="field-help" id="longitudinal_yield_strength_mpa-help">در صورت خالی بودن، مقدار پیش‌فرض موتور اعمال می‌شود.</p>
+              <p class="field-error" id="longitudinal_yield_strength_mpa-error" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">د</span> بارهای طراحی</legend>
+          <div class="fields-grid">
+            <div class="field" data-field="mu_nmm">
+              <div class="field-head">
+                <label for="mu_nmm">گشتاور خمشی طراحی <span class="symbol">M<sub>u</sub></span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="mu_nmm" name="mu_nmm" type="number" inputmode="decimal" step="any" min="0" placeholder="150000000" required aria-describedby="mu_nmm-help mu_nmm-error">
+                <span class="unit" aria-hidden="true">N·mm</span>
+              </div>
+              <p class="field-help" id="mu_nmm-help">گشتاور خمشی factored؛ مقدار باید نامنفی باشد.</p>
+              <p class="field-error" id="mu_nmm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="vu_n">
+              <div class="field-head">
+                <label for="vu_n">نیروی برشی طراحی <span class="symbol">V<sub>u</sub></span></label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="vu_n" name="vu_n" type="number" inputmode="decimal" step="any" min="0" placeholder="150000" required aria-describedby="vu_n-help vu_n-error">
+                <span class="unit" aria-hidden="true">N</span>
+              </div>
+              <p class="field-help" id="vu_n-help">نیروی برشی factored؛ مقدار باید نامنفی باشد.</p>
+              <p class="field-error" id="vu_n-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="nu_n">
+              <div class="field-head">
+                <label for="nu_n">نیروی محوری طراحی <span class="symbol">N<sub>u</sub></span></label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="nu_n" name="nu_n" type="number" inputmode="decimal" step="any" min="0" placeholder="0" aria-describedby="nu_n-help nu_n-error">
+                <span class="unit" aria-hidden="true">N</span>
+              </div>
+              <p class="field-help" id="nu_n-help">پیش‌فرض: ۰ نیوتن؛ مقدار باید نامنفی باشد.</p>
+              <p class="field-error" id="nu_n-error" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">هـ</span> پوشش و جزئیات</legend>
+          <div class="fields-grid">
+            <div class="field" data-field="clear_cover_mm">
+              <div class="field-head">
+                <label for="clear_cover_mm">پوشش بتن تا سطح خاموت</label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="clear_cover_mm" name="clear_cover_mm" type="number" inputmode="decimal" step="any" placeholder="40" required aria-describedby="clear_cover_mm-help clear_cover_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="clear_cover_mm-help">پوشش آزاد بتن (clear cover)</p>
+              <p class="field-error" id="clear_cover_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="aggregate_size_mm">
+              <div class="field-head">
+                <label for="aggregate_size_mm">بزرگ‌ترین اندازه سنگدانه</label>
+                <span class="badge-required">الزامی</span>
+              </div>
+              <div class="input-unit">
+                <input id="aggregate_size_mm" name="aggregate_size_mm" type="number" inputmode="decimal" step="any" placeholder="20" required aria-describedby="aggregate_size_mm-help aggregate_size_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="aggregate_size_mm-help">حداکثر بعد سنگدانه</p>
+              <p class="field-error" id="aggregate_size_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="exposure">
+              <div class="field-head">
+                <label for="exposure">شرایط محیطی پوشش</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="exposure" name="exposure" aria-describedby="exposure-help exposure-error">
+                <option value="NOT_EXPOSED">بدون تماس با هوا یا زمین (NOT_EXPOSED)</option>
+                <option value="WEATHER_OR_EARTH_CONTACT" selected>در معرض هوا یا زمین (WEATHER_OR_EARTH_CONTACT)</option>
+                <option value="PERMANENT_EARTH_CONTACT">تماس دائم با زمین (PERMANENT_EARTH_CONTACT)</option>
+                <option value="CORROSIVE_ENVIRONMENT">محیط خورنده (CORROSIVE_ENVIRONMENT — در V1 قفل‌شده)</option>
+              </select>
+              <p class="field-help" id="exposure-help">پیش‌فرض موتور: در معرض هوا یا زمین</p>
+              <p class="field-error" id="exposure-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="member_class">
+              <div class="field-head">
+                <label for="member_class">رده عضو سازه‌ای</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="member_class" name="member_class" aria-describedby="member_class-help member_class-error">
+                <option value="BEAM" selected>تیر (BEAM)</option>
+                <option value="COLUMN">ستون (COLUMN)</option>
+                <option value="PEDESTAL">پی‌مستر / ستون کوتاه (PEDESTAL)</option>
+                <option value="TENSION_MEMBER">عضو کششی (TENSION_MEMBER)</option>
+                <option value="SLAB">دال (SLAB)</option>
+                <option value="JOIST">تیرچه (JOIST)</option>
+                <option value="WALL">دیوار (WALL)</option>
+              </select>
+              <p class="field-help" id="member_class-help">پیش‌فرض: تیر</p>
+              <p class="field-error" id="member_class-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="reinforcement_type">
+              <div class="field-head">
+                <label for="reinforcement_type">نوع میلگرد برای قاعده پوشش</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="reinforcement_type" name="reinforcement_type" aria-describedby="reinforcement_type-help reinforcement_type-error">
+                <option value="LONGITUDINAL" selected>میلگرد طولی (LONGITUDINAL)</option>
+                <option value="TRANSVERSE">میلگرد عرضی (TRANSVERSE)</option>
+              </select>
+              <p class="field-help" id="reinforcement_type-help">پیش‌فرض: میلگرد طولی</p>
+              <p class="field-error" id="reinforcement_type-error" hidden></p>
+            </div>
+
+            <label class="check-field field-span-2" for="top_bar_placement" data-field="top_bar_placement">
+              <input type="checkbox" id="top_bar_placement" name="top_bar_placement" aria-describedby="top_bar_placement-help top_bar_placement-error">
+              <span class="check-text">
+                <span class="check-title-row">
+                  <strong>میلگردهای کششی در لایه بالایی قرار دارند</strong>
+                  <span class="badge-optional">اختیاری</span>
+                </span>
+                <small id="top_bar_placement-help">فعال‌سازی ضریب مکان میلگرد بالایی در طول توسعه؛ پیش‌فرض: خیر</small>
+                <span class="field-error" id="top_bar_placement-error" hidden></span>
+              </span>
+            </label>
+
+            <label class="check-field field-span-2" for="is_bundled" data-field="is_bundled">
+              <input type="checkbox" id="is_bundled" name="is_bundled" aria-describedby="is_bundled-help is_bundled-error">
+              <span class="check-text">
+                <span class="check-title-row">
+                  <strong>میلگردهای طولی به‌صورت دسته‌ای هستند (bundled)</strong>
+                  <span class="badge-optional">اختیاری</span>
+                </span>
+                <small id="is_bundled-help">پیش‌فرض: خیر؛ برخی قواعد جزئیات برای میلگرد دسته‌ای در V1 قفل‌شده‌اند.</small>
+                <span class="field-error" id="is_bundled-error" hidden></span>
+              </span>
+            </label>
+          </div>
+        </fieldset>
+
+        <fieldset class="form-section">
+          <legend class="section-legend"><span class="section-letter">و</span> تکیه‌گاه، مهار و خاموت‌ها</legend>
+          <h2 class="form-subheading">تکیه‌گاه و مهار میلگرد</h2>
+          <div class="fields-grid">
+            <div class="field" data-field="support_type">
+              <div class="field-head">
+                <label for="support_type">نوع تکیه‌گاه</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <select id="support_type" name="support_type" aria-describedby="support_type-help support_type-error">
+                <option value="SIMPLE" selected>تکیه‌گاه ساده (SIMPLE)</option>
+                <option value="INTERIOR">تکیه‌گاه داخلی / پیوسته (INTERIOR)</option>
+              </select>
+              <p class="field-help" id="support_type-help">پیش‌فرض: تکیه‌گاه ساده</p>
+              <p class="field-error" id="support_type-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="anchorage_length_mm">
+              <div class="field-head">
+                <label for="anchorage_length_mm">طول دسترس مهار در تکیه‌گاه</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="anchorage_length_mm" name="anchorage_length_mm" type="number" inputmode="decimal" step="any" placeholder="600" aria-describedby="anchorage_length_mm-help anchorage_length_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="anchorage_length_mm-help">برای ارزیابی مهار بند ۹-۱۱-۶-۳-۳ لازم است؛ در صورت خالی بودن، پیشنهاد موقت می‌شود.</p>
+              <p class="field-error" id="anchorage_length_mm-error" hidden></p>
+            </div>
+
+            <label class="check-field field-span-2" for="anchorage_confined" data-field="anchorage_confined">
+              <input type="checkbox" id="anchorage_confined" name="anchorage_confined" aria-describedby="anchorage_confined-help anchorage_confined-error">
+              <span class="check-text">
+                <span class="check-title-row">
+                  <strong>انتهای میلگردها در تکیه‌گاه مهارشده است</strong>
+                  <span class="badge-optional">اختیاری</span>
+                </span>
+                <small id="anchorage_confined-help">فقط در صورت وارد کردن «طول دسترس مهار» قابل استفاده است؛ پیش‌فرض: خیر</small>
+                <span class="field-error" id="anchorage_confined-error" hidden></span>
+              </span>
+            </label>
+          </div>
+
+          <h2 class="form-subheading">خاموت و تقویت عرضی</h2>
+          <div class="callout callout-info" id="stirrup-mode-help">
+            <span class="callout-title">راهنمای ورودی خاموت: آرایش دستی یا طراحی خودکار</span>
+            <p><strong>آرایش دستی:</strong> اگر «قطر خاموت»، «تعداد ساق خاموت» و «فاصله طولی خاموت‌ها» را هر سه وارد کنید، همان آرایش دستی مبنای طراحی و کنترل قرار می‌گیرد. در این حالت «قطر خاموت عرضی تأمین‌شده» و «فاصله مرکز‌به‌مرکز خاموت‌های عرضی» در صورت ورود باید با همان آرایش دستی برابر باشند؛ در غیر این صورت درخواست رد می‌شود.</p>
+            <p><strong>طراحی خودکار:</strong> اگر آن سه فیلد را خالی بگذارید، موتور قطر، تعداد ساق و فاصله طولی خاموت را خودکار پیشنهاد می‌کند. «قطر خاموت عرضی تأمین‌شده» (نمونه: ۱۰) و «فاصله آزاد خاموت‌های عرضی» (نمونه: ۱۰۰) ورودی‌های تأیید و محدودکردن کاندیداهای خودکارند؛ «فاصله مرکز‌به‌مرکز خاموت‌های عرضی» را در این حالت خالی بگذارید.</p>
+          </div>
+          <div class="fields-grid">
+            <div class="field" data-field="stirrup_diameter_mm">
+              <div class="field-head">
+                <label for="stirrup_diameter_mm">قطر خاموت</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="stirrup_diameter_mm" name="stirrup_diameter_mm" type="number" inputmode="decimal" step="any" placeholder="10" aria-describedby="stirrup-mode-help stirrup_diameter_mm-help stirrup_diameter_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="stirrup_diameter_mm-help">برای آرایش دستی خاموت الزامی است و باید همراه با «تعداد ساق خاموت» و «فاصله طولی خاموت‌ها» وارد شود؛ در طراحی خودکار می‌توانید خالی بگذارید.</p>
+              <p class="field-error" id="stirrup_diameter_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="stirrup_legs">
+              <div class="field-head">
+                <label for="stirrup_legs">تعداد ساق خاموت</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="stirrup_legs" name="stirrup_legs" type="number" inputmode="numeric" step="1" min="1" placeholder="2" aria-describedby="stirrup_legs-help stirrup_legs-error">
+                <span class="unit" aria-hidden="true">عدد</span>
+              </div>
+              <p class="field-help" id="stirrup_legs-help">فقط برای آرایش دستی خاموت؛ همراه با «قطر خاموت» و «فاصله طولی خاموت‌ها» وارد شود.</p>
+              <p class="field-error" id="stirrup_legs-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="stirrup_spacing_mm">
+              <div class="field-head">
+                <label for="stirrup_spacing_mm">فاصله طولی خاموت‌ها</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="stirrup_spacing_mm" name="stirrup_spacing_mm" type="number" inputmode="decimal" step="any" placeholder="150" aria-describedby="stirrup_spacing_mm-help stirrup_spacing_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="stirrup_spacing_mm-help">فقط برای آرایش دستی خاموت؛ همراه با «قطر خاموت» و «تعداد ساق خاموت» وارد شود؛ برای طراحی خودکار خالی بگذارید.</p>
+              <p class="field-error" id="stirrup_spacing_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="tie_diameter_mm">
+              <div class="field-head">
+                <label for="tie_diameter_mm">قطر خاموت عرضی تأمین‌شده</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="tie_diameter_mm" name="tie_diameter_mm" type="number" inputmode="decimal" step="any" placeholder="10" aria-describedby="tie_diameter_mm-help tie_diameter_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="tie_diameter_mm-help">برای تأیید یا محدودکردن کاندیداهای خودکار خاموت عرضی؛ در آرایش دستی باید با «قطر خاموت» برابر باشد.</p>
+              <p class="field-error" id="tie_diameter_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="tie_clear_spacing_mm">
+              <div class="field-head">
+                <label for="tie_clear_spacing_mm">فاصله آزاد خاموت‌های عرضی</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="tie_clear_spacing_mm" name="tie_clear_spacing_mm" type="number" inputmode="decimal" step="any" placeholder="100" aria-describedby="tie_clear_spacing_mm-help tie_clear_spacing_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="tie_clear_spacing_mm-help">فاصله آزاد بین خاموت‌های عرضی برای قاعده BG-TRANS-TIE-SPACING-001؛ در طراحی خودکار برای تولید کاندیدا لازم است (نمونه: ۱۰۰).</p>
+              <p class="field-error" id="tie_clear_spacing_mm-error" hidden></p>
+            </div>
+
+            <div class="field" data-field="tie_spacing_mm">
+              <div class="field-head">
+                <label for="tie_spacing_mm">فاصله مرکز‌به‌مرکز خاموت‌های عرضی</label>
+                <span class="badge-optional">اختیاری</span>
+              </div>
+              <div class="input-unit">
+                <input id="tie_spacing_mm" name="tie_spacing_mm" type="number" inputmode="decimal" step="any" placeholder="150" aria-describedby="tie_spacing_mm-help tie_spacing_mm-error">
+                <span class="unit" aria-hidden="true">mm</span>
+              </div>
+              <p class="field-help" id="tie_spacing_mm-help">فقط برای تأیید آرایش دستی خاموت: باید با «فاصله طولی خاموت‌ها» برابر باشد. در طراحی خودکار خالی بگذارید؛ مقدار غیرخالی قید تطابق دقیق روی فاصله کاندیدای خودکار است و مقدار متفاوت همه کاندیداها را رد می‌کند.</p>
+              <p class="field-error" id="tie_spacing_mm-error" hidden></p>
+            </div>
+          </div>
+        </fieldset>
+
+        <div class="form-submit">
+          <button type="submit" id="submit-btn" class="btn btn-primary btn-block">
+            <span class="btn-spinner" id="submit-spinner" aria-hidden="true" hidden></span>
+            <span id="submit-label">محاسبه و طراحی تیر</span>
+          </button>
+          <p class="form-note">
+            موتور محاسبات فقط در سرور اجرا می‌شود؛ این صفحه هیچ محاسبه یا بازتفسیر مهندسی انجام نمی‌دهد.
+          </p>
+        </div>
+      </form>
+    </section>
+
+    <section id="results-panel" class="panel results-panel" aria-label="نتیجه طراحی" tabindex="-1">
+      <div id="results-empty" class="empty-state">
+        <div class="empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 64 64" width="56" height="56" focusable="false">
+            <rect x="8" y="8" width="48" height="48" rx="12" fill="currentColor" opacity="0.08"></rect>
+            <path d="M20 17h24v30H20z" fill="none" stroke="currentColor" stroke-width="2.4"></path>
+            <circle cx="26" cy="39" r="2.6" fill="currentColor"></circle>
+            <circle cx="32" cy="39" r="2.6" fill="currentColor"></circle>
+            <circle cx="38" cy="39" r="2.6" fill="currentColor"></circle>
+            <path d="M20 28h24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 3"></path>
+          </svg>
+        </div>
+        <h2>نتیجه طراحی</h2>
+        <p>پس از تکمیل ورودی‌ها و انتخاب «محاسبه و طراحی تیر»، گزارش مهندسی واقعی موتور در این بخش نمایش داده می‌شود.</p>
+        <ul class="empty-points">
+          <li>وضعیت‌هایی مانند <code dir="ltr">PASS</code>، <code dir="ltr">FAIL</code> و <code dir="ltr">UNVERIFIED_RULE_BLOCKED</code> نتیجه مهندسی هستند و به‌عنوان پاسخ عادی گزارش نمایش داده می‌شوند.</li>
+          <li>پیشنهاد نهایی‌شده از نظر قوانین نرم‌افزاری، به‌معنای تأیید آماده‌به‌ساختن یا مجوز ساخت نیست.</li>
+          <li>گزارش JSON، گزارش متنی و نسخه چاپی از همان پاسخ سرور قابل دریافت است.</li>
+        </ul>
+      </div>
+
+      <div id="results-loading" class="state-panel loading-state" role="status" aria-live="polite" hidden>
+        <span class="spinner spinner-large" aria-hidden="true"></span>
+        <h2>در حال اجرای موتور طراحی…</h2>
+        <p>محاسبات و کنترل قوانین در سرور BeamGenius انجام می‌شود. لطفاً منتظر بمانید.</p>
+      </div>
+
+      <div id="results-error" class="state-panel error-state" role="alert" hidden>
+        <div class="state-icon" aria-hidden="true">!</div>
+        <h2 id="results-error-title">خطا در اجرای طراحی</h2>
+        <p id="results-error-message">ارتباط با سرور برقرار نشد.</p>
+        <button type="button" id="error-back-btn" class="btn btn-ghost">بازگشت به ورودی‌ها</button>
+      </div>
+
+      <div id="results-content" hidden>
+        <div class="results-topbar">
+          <div class="report-meta">
+            <span class="eyebrow">گزارش طراحی</span>
+            <span id="report-meta-text" class="meta-text"></span>
+          </div>
+          <div class="result-actions no-print" role="group" aria-label="عملیات گزارش">
+            <button type="button" id="edit-inputs-btn" class="btn btn-ghost btn-small">ویرایش ورودی‌ها</button>
+            <button type="button" id="download-json-btn" class="btn btn-ghost btn-small">دانلود JSON</button>
+            <button type="button" id="download-text-btn" class="btn btn-ghost btn-small">دانلود گزارش متنی</button>
+            <button type="button" id="print-btn" class="btn btn-ghost btn-small">چاپ گزارش</button>
+          </div>
+        </div>
+        <div id="result-announcer" class="sr-only" role="status" aria-live="polite"></div>
+        <div id="result-body"></div>
+      </div>
+    </section>
+  </main>
+
+  <noscript>
+    <p class="noscript-note">برای استفاده از فرم طراحی و نمایش گزارش، جاوااسکریپت مرورگر را فعال کنید.</p>
+  </noscript>
+</body>
+</html>

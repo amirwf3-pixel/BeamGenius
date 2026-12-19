@@ -4,7 +4,7 @@ Covers the three rules promoted from VERIFIED_SOURCE_ONLY (visually verified
 2026-10-03 from Mabhas 9, 1399 5th ed. source-page captures) with the
 Phase 2E Stage B deterministic contract:
 
-- ``BG-DETAIL-LONG-SPACING-001`` (Clause 9-21-2-1-1, PDF p. 441 /
+- ``BG-DETAIL-LONG-SPACING-001`` (Clause 9-21-2-1-1, PDF p. 440 /
   Printed p. 420): s_clear >= max(25 mm, db_max, (4/3) * d_agg);
   shotcrete NOT_APPLICABLE (9-21-2-1-4); bundled BLOCKED
   (``UNVERIFIED_BUNDLE_RULE``; Clause 9-21-5-6 is VERIFIED as
@@ -13,7 +13,7 @@ Phase 2E Stage B deterministic contract:
   upper-layer bars directly above lower-layer bars (required typed alignment
   input) and clear inter-layer spacing >= 25 mm.
 - ``BG-DETAIL-COVER-001`` (Clauses 9-4-9-4, 9-4-9-5-1..3 + Table 9-4-6,
-  PDF pp. 92-93 / Printed pp. 71-72): minimum concrete cover: 40 mm
+  PDF pp. 91-92 / Printed pp. 71-72): minimum concrete cover: 40 mm
   unexposed beams/columns/pedestals/tension members, 20/40 mm unexposed
   slabs-joists-walls (db <= 34 / db > 36), 40/50 mm air-earth contact
   (db <= 16 / db 18-58), 75 mm permanent earth contact; corrosive BLOCKED
@@ -120,7 +120,7 @@ def test_long_spacing_registry_metadata_verified() -> None:
     assert rule.status == VerificationStatus.VERIFIED
     assert rule.category.value == "CODE_RULE"
     assert rule.execution_allowed is True
-    assert rule.pdf_page == 441
+    assert rule.pdf_page == 440
     assert rule.printed_page == 420
     assert "9-21-2-1-1" in rule.clause_or_equation
 
@@ -347,7 +347,7 @@ def test_layer_spacing_registry_metadata_verified() -> None:
     assert rule.rule_id == "BG-DETAIL-LAYER-SPACING-001"
     assert rule.status == VerificationStatus.VERIFIED
     assert rule.execution_allowed is True
-    assert rule.pdf_page == 441
+    assert rule.pdf_page == 440
     assert rule.printed_page == 420
     assert "9-21-2-1-2" in rule.clause_or_equation
 
@@ -497,7 +497,7 @@ def test_cover_registry_metadata_verified() -> None:
     assert rule.status == VerificationStatus.VERIFIED
     assert rule.execution_allowed is True
     assert rule.pdf_page == 92
-    assert rule.printed_page == 71
+    assert rule.printed_page == 72
     assert "9-4-9-5" in rule.clause_or_equation
     assert "9-4-6" in rule.clause_or_equation
 

@@ -37,6 +37,7 @@ from beamgenius.registry.catalog import (
     RULE_BG_MOST_5_55,
     RULE_BG_MOST_5_56,
     RULE_BG_MOST_5_61,
+    RULE_BG_MOST_CSA_RHO_001,
 )
 from beamgenius.registry.gatekeeper import (
     build_blocked_workflow_trace,
@@ -902,6 +903,195 @@ def evaluate_mostofinejad_eq_5_61_check(
         outcome=outcome,
         diagnostics=diagnostics,
         message=f"Reference check BG-MOST-5-61 ({outcome.value}): Mf={mf_nmm:.2f} N*mm, Mr={mr_nmm:.2f} N*mm.",
+    )
+
+
+def solve_mostofinejad_cs_form_rho(
+    *,
+    b_mm: float,
+    d_mm: float,
+    mf_nmm: float,
+    fc_prime_mpa: float,
+    fy_mpa: float,
+    phi_s: float,
+    phi_c: float,
+    alpha_1: float,
+    jurisdiction_mode: JurisdictionMode = JurisdictionMode.MOSTOFINEJAD_METHODOLOGY_ONLY,
+) -> CalculationTraceStep:
+    """Solve the CSA-form required reinforcement ratio rho under BG-MOST-CSA-RHO-001.
+
+    This is the equation form printed in the worked solution of Mostofinejad
+    Vol. 1 Example 5-9 (printed p. 213): the closed-form inverse of Eq. (5-54)
+    (stress-block depth ``a``) and Eq. (5-55) (resisting moment ``Mr``), using
+    the CSA material reduction factors phi_s and phi_c.
+
+    Calculation steps:
+    1. m_f = (phi_s * fy) / (alpha_1 * phi_c * f'c)
+    2. R_f = Mf / (b * d^2)
+    3. discriminant = 1 - 2 * m_f * R_f / (phi_s * fy)
+    4. rho = (1 / m_f) * (1 - sqrt(discriminant))
+    5. As = rho * b * d
+
+    Isolated textbook reference methodology only. Never executable under
+    ``JurisdictionMode.MABHAS_9_COMPLIANCE`` (jurisdiction-blocked by the
+    central gatekeeper). Intentionally does NOT implement rho_min, rho_max
+    (Eq. 5-53 remains blocked), bar selection, or beam-depth selection.
+    """
+    rule = RULE_BG_MOST_CSA_RHO_001
+    rule_id = rule.rule_id
+    raw_inputs: Dict[str, ScalarInputValue] = {
+        "b_mm": b_mm,
+        "d_mm": d_mm,
+        "mf_nmm": mf_nmm,
+        "fc_prime_mpa": fc_prime_mpa,
+        "fy_mpa": fy_mpa,
+        "phi_s": phi_s,
+        "phi_c": phi_c,
+        "alpha_1": alpha_1,
+    }
+    gate = evaluate_rule_gate(rule_id, active_jurisdiction=jurisdiction_mode)
+    if not gate.allowed:
+        return gate.to_blocked_trace_step(normalized_inputs=raw_inputs, unit="mm^2")
+
+    for param_name, param_val in (
+        ("b_mm", b_mm),
+        ("d_mm", d_mm),
+        ("mf_nmm", mf_nmm),
+        ("fc_prime_mpa", fc_prime_mpa),
+        ("fy_mpa", fy_mpa),
+        ("alpha_1", alpha_1),
+    ):
+        if (
+            isinstance(param_val, bool)
+            or not isinstance(param_val, (int, float))
+            or not math.isfinite(float(param_val))
+            or float(param_val) <= 0.0
+        ):
+            return _invalid_step(
+                rule_id,
+                jurisdiction_mode,
+                raw_inputs,
+                "mm^2",
+                f"INVALID_{param_name.upper()}",
+                f"{param_name} must be finite and > 0, got {param_val}.",
+                param_name,
+            )
+
+    # phi_s and phi_c are dimensionless reduction factors in the open interval
+    # (0, 1); alpha_1 validity is owned by BG-MOST-5-49 (a dependency), which
+    # the gatekeeper already verified transitively.
+    for phi_name, phi_val in (("phi_s", phi_s), ("phi_c", phi_c)):
+        if (
+            isinstance(phi_val, bool)
+            or not isinstance(phi_val, (int, float))
+            or not math.isfinite(float(phi_val))
+            or float(phi_val) <= 0.0
+            or float(phi_val) >= 1.0
+        ):
+            return _invalid_step(
+                rule_id,
+                jurisdiction_mode,
+                raw_inputs,
+                "mm^2",
+                f"INVALID_{phi_name.upper()}",
+                f"{phi_name} must be finite and in (0, 1), got {phi_val}.",
+                phi_name,
+            )
+
+    try:
+        bd2_mm3 = b_mm * (d_mm ** 2)
+        m_f = (phi_s * fy_mpa) / (alpha_1 * phi_c * fc_prime_mpa)
+        rf_mpa = mf_nmm / bd2_mm3
+    except (ZeroDivisionError, OverflowError):
+        return _invalid_step(
+            rule_id,
+            jurisdiction_mode,
+            raw_inputs,
+            "mm^2",
+            "NUMERICAL_OVERFLOW_IN_SECTION_PARAMETER",
+            "Numerical overflow or invalid division while computing m_f and R_f.",
+            "d_mm",
+        )
+
+    if (
+        not math.isfinite(bd2_mm3)
+        or bd2_mm3 <= 0.0
+        or not math.isfinite(m_f)
+        or m_f <= 0.0
+        or not math.isfinite(rf_mpa)
+        or rf_mpa <= 0.0
+    ):
+        return _invalid_step(
+            rule_id,
+            jurisdiction_mode,
+            raw_inputs,
+            "mm^2",
+            "NUMERICAL_OVERFLOW_IN_SECTION_PARAMETER",
+            "Computed b*d^2, m_f, or R_f is non-finite or non-positive.",
+            "d_mm",
+        )
+
+    discriminant = 1.0 - 2.0 * m_f * rf_mpa / (phi_s * fy_mpa)
+    if not math.isfinite(discriminant) or discriminant < 0.0:
+        return _invalid_step(
+            rule_id,
+            jurisdiction_mode,
+            raw_inputs,
+            "mm^2",
+            "SECTION_OVERSTRESSED_FOR_SINGLE_REINFORCEMENT",
+            (
+                f"CSA-form discriminant ({discriminant:.6f}) is negative: required "
+                f"R_f ({rf_mpa:.4f} MPa) exceeds the single-reinforcement limit for "
+                f"the given alpha_1={alpha_1}, phi_c={phi_c}, phi_s={phi_s}, "
+                f"f'c={fc_prime_mpa} MPa. No real rho exists; the section requires "
+                "compression reinforcement or a larger section."
+            ),
+            "mf_nmm",
+        )
+
+    rho = (1.0 / m_f) * (1.0 - math.sqrt(discriminant))
+    if not math.isfinite(rho) or rho <= 0.0:
+        return _invalid_step(
+            rule_id,
+            jurisdiction_mode,
+            raw_inputs,
+            "mm^2",
+            "INVALID_RHO_DOMAIN",
+            f"Solved rho ({rho}) must be finite and > 0 for a valid design.",
+            "rho",
+        )
+
+    as_required_mm2 = rho * b_mm * d_mm
+    if not math.isfinite(as_required_mm2) or as_required_mm2 <= 0.0:
+        return _invalid_step(
+            rule_id,
+            jurisdiction_mode,
+            raw_inputs,
+            "mm^2",
+            "NUMERICAL_OVERFLOW_IN_AS_REQUIRED",
+            f"Computed As ({as_required_mm2}) must be finite and > 0 mm^2.",
+            "b_mm",
+        )
+
+    return CalculationTraceStep.from_rule(
+        gate.rule,
+        normalized_inputs=raw_inputs,
+        intermediate_values={
+            "bd2_mm3": bd2_mm3,
+            "m_f": m_f,
+            "rf_mpa": rf_mpa,
+            "discriminant": discriminant,
+            "rho": rho,
+            "as_required_mm2": as_required_mm2,
+        },
+        final_result=as_required_mm2,
+        unit="mm^2",
+        outcome=EvaluationOutcome.COMPUTED,
+        diagnostics=(),
+        message=(
+            f"Solved CSA-form required As = {as_required_mm2:.2f} mm^2 "
+            f"(rho = {rho:.6f}) under BG-MOST-CSA-RHO-001."
+        ),
     )
 
 

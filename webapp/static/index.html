@@ -1,0 +1,568 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BeamGenius — نرم‌افزار مهندسی قطعی و قاعده‌محور برای طراحی تیرهای مستطیلی بتن‌آرمه در محدوده پشتیبانی‌شده V1">
+  <title>BeamGenius — طراحی تیر بتن‌آرمه، شفاف و قابل‌ردیابی</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%23165b73'/%3E%3Crect x='10' y='9' width='20' height='22' rx='2' fill='none' stroke='white' stroke-width='2'/%3E%3Ccircle cx='14' cy='25' r='2.1' fill='white'/%3E%3Ccircle cx='20' cy='25' r='2.1' fill='white'/%3E%3Ccircle cx='26' cy='25' r='2.1' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body class="landing-body">
+  <a class="lp-skip-link" href="#main-content">پرش به محتوای اصلی</a>
+
+  <header class="lp-header">
+    <div class="lp-container lp-header-inner">
+      <a class="lp-brand" href="/" aria-label="BeamGenius — صفحه اصلی">
+        <span class="lp-brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 40 40" width="38" height="38" focusable="false">
+            <rect x="3" y="3" width="34" height="34" rx="8" fill="currentColor" opacity="0.10"></rect>
+            <rect x="10" y="9" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect>
+            <circle cx="14" cy="25" r="2.1" fill="currentColor"></circle>
+            <circle cx="20" cy="25" r="2.1" fill="currentColor"></circle>
+            <circle cx="26" cy="25" r="2.1" fill="currentColor"></circle>
+            <path d="M10 18h20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2.5"></path>
+          </svg>
+        </span>
+        <span class="lp-brand-text">
+          <strong>BeamGenius</strong>
+          <small>طراحی تیر بتن‌آرمه — نسخه ۱</small>
+        </span>
+      </a>
+
+      <nav class="lp-nav" aria-label="ناوبری صفحه اصلی">
+        <a href="#capabilities">قابلیت‌ها</a>
+        <a href="#workflow">جریان کار</a>
+        <a href="#transparency">شفافیت مهندسی</a>
+        <a href="#scope">محدوده پشتیبانی</a>
+      </nav>
+
+      <div class="lp-header-actions">
+        <a class="lp-btn lp-btn-primary lp-btn-sm" href="/app">شروع طراحی تیر</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content">
+    <section class="lp-hero" aria-labelledby="hero-title">
+      <div class="lp-container lp-hero-inner">
+        <div class="lp-hero-copy">
+          <p class="lp-eyebrow">BeamGenius V1 • ابزار مهندسی قاعده‌محور</p>
+          <h1 id="hero-title">طراحی تیر بتن‌آرمه<br><span class="lp-accent">قطعی، قاعده‌محور و شفاف</span></h1>
+          <p class="lp-hero-lead">
+            BeamGenius یک نرم‌افزار مهندسی قطعی برای طراحی تیرهای مستطیلی بتن‌آرمه در محدوده
+            پشتیبانی‌شده V1 است. موتور محاسباتی، قواعد مدل‌شده مبحث نهم مقررات ملی ساختمان را
+            ارزیابی می‌کند و پیشنهاد آرماتور، بررسی‌های الزامی، هشدارها و محدودیت‌ها را در یک
+            گزارش ساختاریافته ارائه می‌دهد.
+          </p>
+
+          <div class="lp-hero-actions">
+            <a class="lp-btn lp-btn-primary" href="/app">
+              شروع طراحی تیر
+              <svg class="lp-btn-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M15.5 10H4.5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </a>
+            <a class="lp-btn lp-btn-secondary" href="#capabilities">مشاهده قابلیت‌ها</a>
+          </div>
+
+          <ul class="lp-hero-points" aria-label="ویژگی‌های کلیدی">
+            <li>
+              <svg class="lp-point-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10.5 8.5 14.5 15.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              محاسبه قطعی در موتور سرور
+            </li>
+            <li>
+              <svg class="lp-point-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10.5 8.5 14.5 15.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              گزارش JSON، متنی و قابل چاپ
+            </li>
+            <li>
+              <svg class="lp-point-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M4.5 10.5 8.5 14.5 15.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              نمایش صریح هشدارها و مسدودکننده‌ها
+            </li>
+          </ul>
+
+          <p class="lp-hero-note">
+            <svg viewBox="0 0 20 20" aria-hidden="true" focusable="false"><circle cx="10" cy="10" r="7.5" fill="none" stroke="currentColor" stroke-width="1.5"></circle><path d="M10 9v4.5M10 6.2v.1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path></svg>
+            نهایی‌سازی نرم‌افزاری به‌معنای آماده‌به‌ساختن نیست؛ تصمیم نهایی ساخت با مهندس است.
+          </p>
+        </div>
+
+        <div class="lp-hero-visual">
+          <div class="lp-preview-card" role="group" aria-label="نمایش مفهومی از ساختار رابط BeamGenius">
+            <div class="lp-preview-bar">
+              <span class="lp-preview-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+              <span class="lp-preview-title">BeamGenius — پیش‌نمایش ساختار رابط</span>
+              <span class="lp-preview-tag">نمایش مفهومی</span>
+            </div>
+            <div class="lp-preview-body">
+              <div class="lp-diagram-panel">
+                <div class="lp-panel-kicker">
+                  <span>مقطع تیر</span>
+                  <span class="lp-soft-tag">شماتیک</span>
+                </div>
+                <svg class="lp-diagram-svg" viewBox="0 0 300 228" role="img" aria-labelledby="lp-diagram-title lp-diagram-desc">
+                  <title id="lp-diagram-title">نمای شماتیک مقطع تیر مستطیلی</title>
+                  <desc id="lp-diagram-desc">مقطع مستطیلی تیر با خاموت، میلگردهای کششی در پایین و علامت‌گذاری ابعاد عرض، ارتفاع و عمق مؤثر.</desc>
+                  <rect x="64" y="20" width="150" height="162" rx="4" fill="#ffffff" stroke="#165b73" stroke-width="2"></rect>
+                  <rect x="76" y="32" width="126" height="138" rx="13" fill="none" stroke="#6d8998" stroke-width="1.6"></rect>
+                  <circle cx="92" cy="156" r="6" fill="#165b73"></circle>
+                  <circle cx="118" cy="156" r="6" fill="#165b73"></circle>
+                  <circle cx="144" cy="156" r="6" fill="#165b73"></circle>
+                  <circle cx="170" cy="156" r="6" fill="#165b73"></circle>
+                  <line x1="238" y1="20" x2="238" y2="156" stroke="#6d8998" stroke-width="1.2" stroke-dasharray="4 4"></line>
+                  <line x1="232" y1="20" x2="244" y2="20" stroke="#6d8998" stroke-width="1.2"></line>
+                  <line x1="232" y1="156" x2="244" y2="156" stroke="#6d8998" stroke-width="1.2"></line>
+                  <text x="253" y="93" fill="#165b73" font-family="Georgia, serif" font-size="15" font-style="italic" text-anchor="middle">d</text>
+                  <line x1="64" y1="202" x2="214" y2="202" stroke="#6d8998" stroke-width="1.2"></line>
+                  <line x1="64" y1="196" x2="64" y2="208" stroke="#6d8998" stroke-width="1.2"></line>
+                  <line x1="214" y1="196" x2="214" y2="208" stroke="#6d8998" stroke-width="1.2"></line>
+                  <text x="139" y="221" fill="#165b73" font-family="Georgia, serif" font-size="15" font-style="italic" text-anchor="middle">b<tspan dy="4" font-size="10">w</tspan></text>
+                  <line x1="40" y1="20" x2="40" y2="182" stroke="#6d8998" stroke-width="1.2"></line>
+                  <line x1="34" y1="20" x2="46" y2="20" stroke="#6d8998" stroke-width="1.2"></line>
+                  <line x1="34" y1="182" x2="46" y2="182" stroke="#6d8998" stroke-width="1.2"></line>
+                  <text x="23" y="106" fill="#165b73" font-family="Georgia, serif" font-size="15" font-style="italic" text-anchor="middle">h</text>
+                </svg>
+                <div class="lp-diagram-legend" aria-hidden="true">
+                  <span><i class="lp-legend-stirrup"></i>خاموت</span>
+                  <span><i class="lp-legend-bar"></i>آرماتور کششی</span>
+                  <span><i class="lp-legend-depth"></i>عمق مؤثر d</span>
+                </div>
+              </div>
+
+              <div class="lp-preview-report">
+                <div class="lp-panel-kicker"><span>ساختار گزارش</span></div>
+                <ul class="lp-report-outline">
+                  <li>ورودی‌های طراحی</li>
+                  <li>پیشنهاد آرماتور و مبانی انتخاب</li>
+                  <li>بررسی‌های هر کاندید</li>
+                  <li>برش، مهار و طول توسعه</li>
+                  <li>هشدارها، مسدودکننده‌ها و محدودیت‌ها</li>
+                </ul>
+                <div class="lp-preview-output" aria-label="قالب‌های خروجی">
+                  <span class="lp-output-chip">JSON</span>
+                  <span class="lp-output-chip">گزارش متنی</span>
+                  <span class="lp-output-chip">چاپ مرورگر</span>
+                </div>
+              </div>
+            </div>
+          </div>
+          <p class="lp-preview-caption">نمای مفهومی از ساختار رابط؛ این تصویر نتیجه محاسبه واقعی را نشان نمی‌دهد.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="capabilities" class="lp-section lp-section-white" aria-labelledby="capabilities-title">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <p class="lp-eyebrow">قابلیت‌ها</p>
+          <h2 id="capabilities-title">چه چیزی در BeamGenius V1 محاسبه می‌شود؟</h2>
+          <p>
+            قابلیت‌ها بر پایه موتور فریز‌شده V1 و صرفاً در محدوده قواعد پیاده‌سازی‌شده و مدل‌شده
+            ارائه می‌شوند؛ شاخه‌های پشتیبانی‌نشده به‌صورت صریح در گزارش مشخص می‌مانند.
+          </p>
+        </div>
+
+        <div class="lp-capabilities-grid">
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"></rect>
+                <path d="M7 15h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+                <circle cx="8.5" cy="15" r="1.2" fill="currentColor"></circle>
+                <circle cx="12" cy="15" r="1.2" fill="currentColor"></circle>
+                <circle cx="15.5" cy="15" r="1.2" fill="currentColor"></circle>
+              </svg>
+            </span>
+            <h3>طراحی خمشی</h3>
+            <p>
+              تعیین سطح مقطع فولاد کششی لازم برای تیر مستطیلی با آرماتور کششی تنها (تک‌آرماتور)
+              و ارزیابی ظرفیت خمشی در محدوده فرمول‌ها و مقطع کنترل‌شده کششی مدل‌شده.
+            </p>
+          </article>
+
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M5 8h14M15 4l4 4-4 4M19 16H5M9 12l-4 4 4 4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <h3>ارزیابی برش</h3>
+            <p>
+              کنترل مقاومت برشی، حداقل آرماتور عرضی و سقف مقاومت برش؛ ارزیابی طرح خاموت دستی
+              یا پیشنهاد خودکار خاموت در یک جست‌وجوی محدود و قطعی.
+            </p>
+          </article>
+
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M7 5v14M12 5v14M17 5v14M4 19h16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+              </svg>
+            </span>
+            <h3>پیشنهاد چیدمان آرماتور</h3>
+            <p>
+              شمارش محدود ترکیب‌های میلگرد با مساحت کافی و انتخاب قطعی بر اساس قاعده پروژه‌ای؛
+              بدون ادعای بهینه‌سازی هزینه یا جامع‌بودن جست‌وجو.
+            </p>
+          </article>
+
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <rect x="4" y="5" width="16" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"></rect>
+                <path d="M8 9v6M12 9v6M16 9v6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+              </svg>
+            </span>
+            <h3>کنترل جزئیات و فاصله‌ها</h3>
+            <p>
+              بررسی پوشش، فاصله آزاد و طولی میلگردها و قواعد خاموت در شاخه‌های مدل‌شده؛
+              شاخه‌های مدل‌نشده به‌صورت صریح مسدود گزارش می‌شوند.
+            </p>
+          </article>
+
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M4 6v12M20 6v12M4 10h16M7 7.5 4 10l3 2.5M17 7.5l3 2.5-3 2.5M7 17h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <h3>مهار و طول توسعه</h3>
+            <p>
+              ارزیابی طول توسعه کششی بند <bdi dir="ltr">۹-۲۱-۳</bdi> و مقایسه مهار تکیه‌گاه ساده بند
+              <bdi dir="ltr">۹-۱۱-۶-۳-۳</bdi> در صورت تأمین ورودی‌های لازم؛ سایر شاخه‌های مهار صریحاً
+              مسدود می‌مانند.
+            </p>
+          </article>
+
+          <article class="lp-capability-card">
+            <span class="lp-capability-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M7 3h7l4 4v14H7zM14 3v4h4M10 12h5M10 16h5" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <h3>گزارش ساختاریافته</h3>
+            <p>
+              خروجی JSON و گزارش متنی شامل وضعیت‌ها، کاندیدها، بررسی‌های هر کاندید، هشدارها،
+              مسدودکننده‌ها، تشخیص‌ها و محدودیت‌ها؛ با امکان دریافت و چاپ از مرورگر.
+            </p>
+          </article>
+        </div>
+
+        <p class="lp-section-note">
+          همه نتایج فقط در محدوده قواعد مدل‌شده V1 معتبرند. شاخه‌های پشتیبانی‌نشده با وضعیت
+          <code>UNVERIFIED_RULE_BLOCKED</code> و محدودیت‌های مربوط گزارش می‌شوند و نباید به‌عنوان
+          «عبور» تفسیر شوند.
+        </p>
+      </div>
+    </section>
+
+    <section id="workflow" class="lp-section lp-section-muted" aria-labelledby="workflow-title">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <p class="lp-eyebrow">جریان کار</p>
+          <h2 id="workflow-title">از ورودی‌های تیر تا گزارش قابل بررسی</h2>
+          <p>
+            یک مسیر کاری متمرکز و بدون محاسبه مهندسی در مرورگر؛ تمام ارزیابی‌ها در موتور
+            BeamGenius روی سرور انجام می‌شود.
+          </p>
+        </div>
+
+        <ol class="lp-steps">
+          <li class="lp-step">
+            <div class="lp-step-top">
+              <span class="lp-step-number" aria-hidden="true">۱</span>
+              <span class="lp-step-label">گام ۱</span>
+            </div>
+            <h3>ورود مشخصات تیر و بارگذاری</h3>
+            <p>
+              ابعاد مقطع، مشخصات بتن و فولاد، بارهای طراحی، پوشش، شرایط تکیه‌گاه و در صورت
+              نیاز جزئیات خاموت و مهار را وارد کنید.
+            </p>
+          </li>
+
+          <li class="lp-step">
+            <div class="lp-step-top">
+              <span class="lp-step-number" aria-hidden="true">۲</span>
+              <span class="lp-step-label">گام ۲</span>
+            </div>
+            <h3>اجرای محاسبات قطعی</h3>
+            <p>
+              موتور سرور قواعد مدل‌شده را ارزیابی می‌کند: طراحی خمشی، شمارش محدود کاندیدهای
+              آرماتور، کنترل برش، جزئیات، طول توسعه و در صورت امکان مهار.
+            </p>
+          </li>
+
+          <li class="lp-step">
+            <div class="lp-step-top">
+              <span class="lp-step-number" aria-hidden="true">۳</span>
+              <span class="lp-step-label">گام ۳</span>
+            </div>
+            <h3>بررسی پیشنهاد، بررسی‌ها و محدودیت‌ها</h3>
+            <p>
+              وضعیت هر بررسی، کاندیدهای پذیرفته یا ردشده، هشدارها، مسدودکننده‌ها و دامنه
+              نهایی‌سازی نرم‌افزاری را مرور کنید.
+            </p>
+          </li>
+
+          <li class="lp-step">
+            <div class="lp-step-top">
+              <span class="lp-step-number" aria-hidden="true">۴</span>
+              <span class="lp-step-label">گام ۴</span>
+            </div>
+            <h3>دریافت و چاپ گزارش</h3>
+            <p>
+              گزارش JSON یا گزارش متنی را دانلود کنید و نسخه چاپی را با چاپ مرورگر تهیه
+              کنید تا سوابق طراحی برای بررسی مهندسی در دسترس باشد.
+            </p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="transparency" class="lp-section lp-section-white lp-section-bordered" aria-labelledby="transparency-title">
+      <div class="lp-container lp-transparency-grid">
+        <div class="lp-transparency-intro">
+          <p class="lp-eyebrow">شفافیت مهندسی</p>
+          <h2 id="transparency-title">نتیجه‌ای که می‌دانید از کجا آمده است</h2>
+          <p>
+            BeamGenius ابهام‌های محاسبه را پنهان نمی‌کند. وضعیت‌ها، دلیل مسدودشدن قواعد و
+            محدودیت‌های مدل در گزارش باقی می‌مانند تا ارزیابی نتیجه برای مهندس قابل‌ردیابی باشد.
+          </p>
+
+          <div class="lp-distinction">
+            <strong>نهایی‌سازی نرم‌افزاری، تأیید ساخت نیست</strong>
+            <p>
+              وقتی گزارش <code>is_finalizable=true</code> یا <code>FINAL</code> نشان می‌دهد، یعنی
+              همه بررسی‌های الزامیِ مدل‌شده در محدوده اعلام‌شده ارزیابی و عبور کرده‌اند؛ نه اینکه
+              سازه آماده ساخت است.
+            </p>
+            <p>
+              در V1 همیشه <code>construction_readiness=NOT_ESTABLISHED</code> و
+              <code>constructability_verified=false</code> است. تصمیم نهایی درباره ساخت و
+              جزئیات اجرایی با مهندس است.
+            </p>
+          </div>
+        </div>
+
+        <ul class="lp-principles" aria-label="اصول شفافیت مهندسی">
+          <li class="lp-principle">
+            <span class="lp-principle-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M12 3l7 3v6c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"></path>
+                <path d="M9 12l2 2 4-4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>محاسبات قطعی و قاعده‌محور</h3>
+              <p>
+                تمام محاسبات مهندسی در موتور فریز‌شده BeamGenius روی سرور اجرا می‌شود. ورودی
+                یکسان نتیجه یکسان می‌دهد و رابط کاربری هیچ محاسبه مهندسی انجام نمی‌دهد.
+              </p>
+            </div>
+          </li>
+
+          <li class="lp-principle">
+            <span class="lp-principle-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M12 4l9 16H3zM12 10v4M12 17h.01" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>هشدارها و مسدودکننده‌ها پنهان نمی‌شوند</h3>
+              <p>
+                وضعیت‌های <code>PASS</code>، <code>FAIL</code>، <code>NOT_EVALUATED</code> و
+                <code>UNVERIFIED_RULE_BLOCKED</code> با معنای اصلی گزارش می‌شوند و هشدارها،
+                تشخیص‌ها و دلایل قفل‌شدن قواعد در گزارش نمایان می‌مانند.
+              </p>
+            </div>
+          </li>
+
+          <li class="lp-principle">
+            <span class="lp-principle-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <circle cx="11" cy="11" r="6" fill="none" stroke="currentColor" stroke-width="1.7"></circle>
+                <path d="M16 16l4 4M9 11h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>جست‌وجوی محدود، بدون ادعای بهینه‌سازی جامع</h3>
+              <p>
+                پیشنهاد آرماتور از یک جست‌وجوی محدود و قطعی انتخاب می‌شود؛ این انتخاب یک ترجیح
+                پروژه‌ای است، نه بهینه‌سازی هزینه یا تضمین بهترین چیدمان ممکن.
+              </p>
+            </div>
+          </li>
+
+          <li class="lp-principle">
+            <span class="lp-principle-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" focusable="false">
+                <path d="M5 4h14v16H5zM9 9h6M9 13h6M9 17h3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </span>
+            <div>
+              <h3>محدوده V1 صریح و مستند است</h3>
+              <p>
+                موارد خارج از محدوده مدل‌شده به‌صورت fail-closed گزارش می‌شوند؛
+                <code>NOT_EVALUATED</code> به‌معنای عبور نیست و محدودیت‌های شناخته‌شده همراه هر
+                گزارش ارائه می‌شوند.
+              </p>
+            </div>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <section id="scope" class="lp-section lp-section-muted" aria-labelledby="scope-title">
+      <div class="lp-container">
+        <div class="lp-section-head">
+          <p class="lp-eyebrow">محدوده پشتیبانی</p>
+          <h2 id="scope-title">BeamGenius V1 برای چه تیرهایی ساخته شده است؟</h2>
+          <p>
+            تمرکز V1 بر تیرهای مستطیلی بتن‌آرمه با آرماتور کششی تنها، غیرپیش‌تنیده و در محدوده
+            قواعد مدل‌شده است.
+          </p>
+        </div>
+
+        <div class="lp-scope-banner">
+          <span class="lp-scope-banner-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="28" height="28" focusable="false">
+              <rect x="4" y="5" width="16" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"></rect>
+              <path d="M7 15h10" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"></path>
+              <circle cx="8.5" cy="15" r="1.2" fill="currentColor"></circle>
+              <circle cx="12" cy="15" r="1.2" fill="currentColor"></circle>
+              <circle cx="15.5" cy="15" r="1.2" fill="currentColor"></circle>
+            </svg>
+          </span>
+          <div>
+            <h3>محدوده اصلی: تیر مستطیلی، تک‌آرماتور و غیرپیش‌تنیده</h3>
+            <p>
+              طراحی خمشی، ارزیابی برش، پیشنهاد آرماتور، کنترل‌های جزئیات و گزارش مهندسی برای
+              مقاطع کنترل‌شده کششی در چارچوب قواعد پیاده‌سازی‌شده V1 انجام می‌شود. این محدوده
+              معادل انطباق کامل با تمام مفاد مبحث نهم نیست.
+            </p>
+          </div>
+        </div>
+
+        <div class="lp-scope-grid">
+          <article class="lp-scope-card is-in" aria-labelledby="scope-in-title">
+            <div class="lp-scope-card-head">
+              <span class="lp-scope-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" focusable="false"><path d="M4.5 10.5 8.5 14.5 15.5 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"></path></svg>
+              </span>
+              <h3 id="scope-in-title">در محدوده پشتیبانی‌شده</h3>
+            </div>
+            <ul class="lp-scope-list">
+              <li>مقطع مستطیلی، تک‌آرماتور با آرماتور کششی تنها و غیرپیش‌تنیده</li>
+              <li>طراحی خمشی در محدوده فرمول‌های تأییدشده و مقطع کنترل‌شده کششی</li>
+              <li>ارزیابی برش و آرماتور عرضی در شاخه‌های پیاده‌سازی‌شده V1</li>
+              <li>کنترل پوشش، فاصله آزاد و طولی میلگردها و قواعد خاموت در قواعد مدل‌شده</li>
+              <li>طول توسعه کششی بند <bdi dir="ltr">۹-۲۱-۳</bdi> و مقایسه مهار تکیه‌گاه ساده بند <bdi dir="ltr">۹-۱۱-۶-۳-۳</bdi> در صورت تأمین ورودی‌ها</li>
+              <li>گزارش ساختاریافته با ردیابی قواعد، مقادیر میانی، هشدارها و محدودیت‌ها</li>
+            </ul>
+          </article>
+
+          <article class="lp-scope-card is-out" aria-labelledby="scope-out-title">
+            <div class="lp-scope-card-head">
+              <span class="lp-scope-icon" aria-hidden="true">
+                <svg viewBox="0 0 20 20" width="18" height="18" focusable="false"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"></path></svg>
+              </span>
+              <h3 id="scope-out-title">خارج از محدوده فعلی</h3>
+            </div>
+            <ul class="lp-scope-list">
+              <li>تیرهای فلنج‌دار T/L و مقاطع دارای آرماتور فشاری (دوفولادی)</li>
+              <li>طراحی پیچش و اندرکنش برش–پیچش</li>
+              <li>شاخه‌های ویژه برش مانند میلگردهای خم‌شده، بازشوها، دال‌های تیرچه‌ای و برش لرزه‌ای ظرفیت‌محور</li>
+              <li>پوشش در محیط خورنده (پیوست <bdi dir="ltr">۹-پ۱</bdi>) و شاخه‌های مدل‌نشده جزئیات میلگرد دسته‌ای</li>
+              <li>برش میلگرد، ادامه میلگرد منفی، آرماتور پوستی، هوک استاندارد و مهار مکانیکی</li>
+              <li>پیش‌تنیدگی، بتن الیافی و سایر موارد خارج از مدل V1</li>
+            </ul>
+          </article>
+        </div>
+
+        <p class="lp-scope-footnote">
+          خارج‌بودن از محدوده به‌معنای خطای محاسبه نیست؛ در صورت فعال‌شدن چنین مواردی، موتور
+          fail-closed عمل می‌کند و مسدودکننده یا محدودیت را در گزارش ثبت می‌کند. فهرست کامل
+          محدودیت‌ها در گزارش هر اجرا نیز ارائه می‌شود.
+        </p>
+      </div>
+    </section>
+
+    <section class="lp-cta-section" aria-labelledby="cta-title">
+      <div class="lp-container">
+        <div class="lp-cta-band">
+          <div class="lp-cta-copy">
+            <h2 id="cta-title">طراحی تیر را شروع کنید</h2>
+            <p>
+              مشخصات تیر و بارگذاری را وارد کنید تا محاسبات قطعی اجرا و گزارش کامل شامل
+              پیشنهاد، بررسی‌ها، هشدارها و محدودیت‌ها برای بررسی مهندسی ارائه شود.
+            </p>
+          </div>
+          <div class="lp-cta-actions">
+            <a class="lp-btn lp-btn-light" href="/app">
+              شروع طراحی تیر
+              <svg class="lp-btn-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                <path d="M15.5 10H4.5M9 5.5 4.5 10 9 14.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path>
+              </svg>
+            </a>
+            <a class="lp-btn lp-btn-outline-light" href="/docs">مستندات API</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="lp-footer">
+    <div class="lp-container">
+      <div class="lp-footer-grid">
+        <div class="lp-footer-brand">
+          <a class="lp-brand" href="/" aria-label="BeamGenius — صفحه اصلی">
+            <span class="lp-brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 40 40" width="36" height="36" focusable="false">
+                <rect x="3" y="3" width="34" height="34" rx="8" fill="currentColor" opacity="0.10"></rect>
+                <rect x="10" y="9" width="20" height="22" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect>
+                <circle cx="14" cy="25" r="2.1" fill="currentColor"></circle>
+                <circle cx="20" cy="25" r="2.1" fill="currentColor"></circle>
+                <circle cx="26" cy="25" r="2.1" fill="currentColor"></circle>
+                <path d="M10 18h20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2.5 2.5"></path>
+              </svg>
+            </span>
+            <span class="lp-brand-text">
+              <strong>BeamGenius</strong>
+              <small>طراحی تیر بتن‌آرمه — نسخه ۱</small>
+            </span>
+          </a>
+          <p>
+            نرم‌افزار مهندسی قطعی و قاعده‌محور برای طراحی تیرهای مستطیلی بتن‌آرمه در محدوده
+            پشتیبانی‌شده V1، با گزارش ساختاریافته و قابلیت ردیابی بررسی‌ها.
+          </p>
+        </div>
+
+        <nav class="lp-footer-col" aria-labelledby="footer-links-title">
+          <h2 class="lp-footer-heading" id="footer-links-title">دسترسی سریع</h2>
+          <div class="lp-footer-links">
+            <a href="/app">برنامه طراحی تیر</a>
+            <a href="/docs">مستندات API</a>
+            <a href="#capabilities">قابلیت‌ها</a>
+            <a href="#scope">محدوده پشتیبانی</a>
+          </div>
+        </nav>
+
+        <div class="lp-footer-col">
+          <h2 class="lp-footer-heading">یادداشت مهندسی</h2>
+          <p class="lp-footer-note">
+            BeamGenius V1 یک ابزار مهندسی قطعی و قاعده‌محور در محدوده مدل‌شده است و جایگزین
+            قضاوت مهندس نیست. گزارش‌ها تأیید ساخت، نقشه اجرایی، گواهی انطباق کامل با مبحث نهم
+            یا تضمین قابلیت ساخت نیستند؛ <code>construction_readiness</code> همواره
+            <code>NOT_ESTABLISHED</code> است و تصمیم نهایی ساخت با مهندس ذی‌صلاح است.
+          </p>
+        </div>
+      </div>
+
+      <div class="lp-footer-bottom">
+        <span>BeamGenius — نسخه ۱ (V1)</span>
+        <span>ابزار مهندسی قاعده‌محور • گزارش شفاف</span>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
