@@ -70,6 +70,12 @@ if [ -d python_modules ]; then
   note "pywrangler sync ok; python_modules vendored size: $(du -sh python_modules | cut -f1)"
 fi
 
+say "1b/5 bundle dry-run (wrangler deploy --dry-run, no account needed)"
+if run_stage "wrangler deploy --dry-run" npx --yes wrangler deploy --dry-run --outdir /tmp/cfbuild; then
+  upload=$(grep -o "Total Upload:.*" /tmp/beamgenius-stage.log | head -n 1 || true)
+  [ -z "$upload" ] || note "deploy bundle size (python_modules included): $upload"
+fi
+
 say "2/5 start local Worker runtime (pywrangler dev)"
 setsid uv run pywrangler dev --port 8787 > /tmp/beamgenius-wrangler-dev.log 2>&1 &
 DEV_PID=$!
