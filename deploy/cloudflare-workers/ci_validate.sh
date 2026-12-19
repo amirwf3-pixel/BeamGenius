@@ -41,6 +41,12 @@ anno() {
 }
 fail() { printf 'FAIL: %s\n' "$*"; anno "$*"; FAIL=1; }
 pass() { printf 'ok:   %s\n' "$*"; }
+note() {
+  # Non-failure diagnostic (visible via the Checks API annotations).
+  local msg
+  msg=$(printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r//g' | tr '\n' '|' | cut -c1-1400)
+  echo "::notice title=BeamGenius Cloudflare metrics::$msg"
+}
 
 run_stage() {
   local name="$1"; shift
@@ -61,6 +67,7 @@ say "1/5 pywrangler sync (vendor Pyodide packages)"
 run_stage "pywrangler sync" uv run pywrangler sync
 if [ -d python_modules ]; then
   echo "python_modules size: $(du -sh python_modules | cut -f1)"
+  note "pywrangler sync ok; python_modules vendored size: $(du -sh python_modules | cut -f1)"
 fi
 
 say "2/5 start local Worker runtime (pywrangler dev)"
@@ -68,13 +75,17 @@ setsid uv run pywrangler dev --port 8787 > /tmp/beamgenius-wrangler-dev.log 2>&1
 DEV_PID=$!
 cleanup() {
   kill -- "-$DEV_PID" 2>/dev/null || true
-  if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f /tmp/beamgenius-wrangler-dev.log ]; then
-    {
-      echo "### pywrangler dev log (tail)"
-      echo '```'
-      tail -n 50 /tmp/beamgenius-wrangler-dev.log || true
-      echo '```'
-    } >> "$GITHUB_STEP_SUMMARY"
+  if [ -f /tmp/beamgenius-wrangler-dev.log ]; then
+    upload=$(grep -o "Total Upload:.*" /tmp/beamgenius-wrangler-dev.log | head -n 1 || true)
+    [ -z "$upload" ] || note "wrangler bundle: $upload"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+      {
+        echo "### pywrangler dev log (tail)"
+        echo '```'
+        tail -n 50 /tmp/beamgenius-wrangler-dev.log || true
+        echo '```'
+      } >> "$GITHUB_STEP_SUMMARY"
+    fi
   fi
 }
 trap cleanup EXIT
@@ -128,15 +139,19 @@ code=$(curl -s -o /tmp/cf_docs.html -w '%{http_code}' "$BASE_URL/docs")
 say "4/5 deterministic /api/design request + timings"
 # Wall-clock timings only; local dev does not enforce the 10 ms free-plan CPU cap.
 design_http=0
+TIMINGS=""
 for i in 1 2 3 4 5; do
   out=$(curl -s -o /tmp/cf_design.json -w '%{http_code} %{time_total}' \
       -H 'content-type: application/json' -d "$FIXTURE" "$BASE_URL/api/design")
   http=${out%% *}
   t=${out##* }
-  echo "design request $i: http=$http $(awk "BEGIN {printf \"%.1f\", $t * 1000}") ms wall"
+  ms=$(awk "BEGIN {printf \"%.1f\", $t * 1000}")
+  echo "design request $i: http=$http $ms ms wall"
+  TIMINGS="${TIMINGS}req$i=${http}:${ms}ms "
   [ "$http" = "200" ] || design_http=$http
 done
 [ "$design_http" = "0" ] || fail "POST /api/design -> HTTP $design_http"
+note "local workerd design wall-clock timings (NOT production CPU proof): $TIMINGS"
 if python3 - > /tmp/cf_contract.txt 2>&1 <<'PY'
 import json, os, sys
 body = json.load(open("/tmp/cf_design.json"))
