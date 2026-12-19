@@ -1,5 +1,10 @@
 # BeamGenius
 
+> **Live Demo:** [Open BeamGenius](https://beamgenius.amir-wf3.workers.dev)
+
+The public V1 web demo is hosted on Cloudflare Workers. The demo exposes the deterministic BeamGenius V1 engine through a browser interface. See the engineering scope and limitations below before relying on any result.
+
+
 Deterministic reinforced-concrete beam engineering core governed by the **Iranian National Building Regulations (Mabhas 9)**.
 
 ---
