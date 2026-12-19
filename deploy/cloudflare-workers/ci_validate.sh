@@ -19,6 +19,8 @@
 set -euo pipefail
 
 cd "$(dirname "$0")"
+REPO_ROOT="$(cd ../.. && pwd)"
+export REPO_ROOT
 BASE_URL="http://127.0.0.1:8787"
 FIXTURE='{
   "bw_mm": 400, "h_mm": 500, "d_effective_mm": 435, "clear_cover_mm": 40,
@@ -125,13 +127,18 @@ code=$(curl -s -o /tmp/cf_docs.html -w '%{http_code}' "$BASE_URL/docs")
 
 say "4/5 deterministic /api/design request + timings"
 # Wall-clock timings only; local dev does not enforce the 10 ms free-plan CPU cap.
+design_http=0
 for i in 1 2 3 4 5; do
-  t=$(curl -s -o /tmp/cf_design.json -w '%{time_total}' \
+  out=$(curl -s -o /tmp/cf_design.json -w '%{http_code} %{time_total}' \
       -H 'content-type: application/json' -d "$FIXTURE" "$BASE_URL/api/design")
-  echo "design request $i: $(awk "BEGIN {printf \"%.1f\", $t * 1000}") ms wall"
+  http=${out%% *}
+  t=${out##* }
+  echo "design request $i: http=$http $(awk "BEGIN {printf \"%.1f\", $t * 1000}") ms wall"
+  [ "$http" = "200" ] || design_http=$http
 done
-if python3 - <<'PY'
-import json, sys
+[ "$design_http" = "0" ] || fail "POST /api/design -> HTTP $design_http"
+if python3 - > /tmp/cf_contract.txt 2>&1 <<'PY'
+import json, os, sys
 body = json.load(open("/tmp/cf_design.json"))
 report = body.get("report", {})
 checks = {
@@ -152,16 +159,18 @@ ok = (
     and checks["text_has_pass"]
 )
 # Schema version is compared against the engine's canonical constant.
-sys.path.insert(0, "src")
+sys.path.insert(0, os.path.join(os.environ["REPO_ROOT"], "src"))
 from beamgenius.report import SCHEMA_VERSION
 ok = ok and checks["schema_version"] == SCHEMA_VERSION
 print(f"expected schema_version={SCHEMA_VERSION}")
 sys.exit(0 if ok else 1)
 PY
 then
+  cat /tmp/cf_contract.txt
   pass "design response matches frozen contract"
 else
-  fail "design response contract"
+  cat /tmp/cf_contract.txt
+  fail "design response contract: $(tail -c 900 /tmp/cf_contract.txt)"
 fi
 
 say "5/5 strict HTTP 422 for invalid and non-finite inputs"
@@ -169,28 +178,33 @@ code=$(curl -s -o /tmp/cf_422a.json -w '%{http_code}' \
   -H 'content-type: application/json' \
   -d '{"bw_mm": "not-a-number", "h_mm": 500, "clear_cover_mm": 40, "fc_prime_mpa": 35, "fy_mpa": 400, "mu_nmm": 1, "vu_n": 1, "aggregate_size_mm": 20}' \
   "$BASE_URL/api/design")
-[ "$code" = "422" ] && python3 -c 'import json; json.load(open("/tmp/cf_422a.json"))' \
-  && pass "invalid type -> 422 strict JSON" || fail "invalid type (status=$code)"
+if [ "$code" = "422" ] && python3 -c 'import json; json.load(open("/tmp/cf_422a.json"))'; then
+  pass "invalid type -> 422 strict JSON"
+else
+  fail "invalid type (status=$code)"
+fi
 
 for literal in NaN Infinity -Infinity; do
   code=$(curl -s -o /tmp/cf_422b.json -w '%{http_code}' \
     -H 'content-type: application/json' \
     -d "{\"bw_mm\": $literal, \"h_mm\": 500, \"clear_cover_mm\": 40, \"fc_prime_mpa\": 35, \"fy_mpa\": 400, \"mu_nmm\": 1, \"vu_n\": 1, \"aggregate_size_mm\": 20}" \
     "$BASE_URL/api/design")
-  strict=$(python3 - "$literal" <<'PY'
+  strict=0
+  python3 - "$literal" <<'PY' || strict=$?
 import json, sys
-literal = sys.argv[1]
 def reject(c):
     raise ValueError(c)
 try:
     data = json.load(open("/tmp/cf_422b.json"), parse_constant=reject)
-except ValueError:
+except (ValueError, OSError):
     sys.exit(1)
 sys.exit(0 if data else 1)
 PY
-)
-  [ "$code" = "422" ] && [ "$strict" = "0" ] \
-    && pass "raw $literal -> 422 strict JSON" || fail "raw $literal (status=$code strict=$strict)"
+  if [ "$code" = "422" ] && [ "$strict" = "0" ]; then
+    pass "raw $literal -> 422 strict JSON"
+  else
+    fail "raw $literal (status=$code strict_exit=$strict body=$(head -c 200 /tmp/cf_422b.json 2>/dev/null))"
+  fi
 done
 
 say "result"
