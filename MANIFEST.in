@@ -1,0 +1,15 @@
+# Minimal sdist source-distribution additions. These are the exact
+# documentation and evidence files read by the included test suite; they are
+# not package data and are not included in the built wheel.
+include docs/OPTIMIZATION_SPEC.md
+include docs/DESIGN_RULES.md
+include docs/source_evidence/mabhas9/termination/CLAUSE_9-11-6-3-3_CLARIFICATION_SEARCH.md
+include docs/source_evidence/mabhas9/termination/errata_2026-10-19/MANIFEST.json
+include docs/source_evidence/mabhas9/termination/errata_2026-10-19/errata_p2_item20_page205_600dpi.png
+include docs/source_evidence/mabhas9/termination/visual_2026-10-19/p224_clause_9-11-6-2-4.png
+include docs/source_evidence/mabhas9/termination/visual_2026-10-19/p224_clause_9-11-6-2-5.png
+include docs/source_evidence/mabhas9/termination/visual_2026-10-19/p225_clause_9-11-6-3-3_items.png
+include docs/source_evidence/mabhas9/termination/visual_2026-10-19/p226_clause_9-11-6-3-3_la_definition.png
+include verification/page_224_226_verified/p224_4x_full.png
+include verification/page_224_226_verified/p225_4x_full.png
+include verification/page_224_226_verified/p226_4x_full.png

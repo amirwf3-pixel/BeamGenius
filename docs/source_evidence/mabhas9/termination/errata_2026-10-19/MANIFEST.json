@@ -1,0 +1,91 @@
+{
+  "produced": "2026-10-19",
+  "record_type": "authoritative errata retrieval evidence",
+  "document": {
+    "title_fa": "غلط نامه ویرایش پنجم (1399) مبحث نهم «طرح و اجرای ساختمان‌های بتن‌آرمه»",
+    "title_en": "Errata of the fifth edition (1399) of Mabhas 9, 'Design and Construction of Reinforced Concrete Buildings'",
+    "issuing_body_fa": "دفتر مقررات ملی و کنترل ساختمان",
+    "issuing_body_en": "Office of National Building Regulations and Building Control",
+    "document_date_fa": "99/12/26",
+    "document_date_gregorian": "2021-03-16",
+    "edition": "Mabhas 9, fifth edition, 1399",
+    "page_count": 5,
+    "pdf_metadata": {
+      "author": "B.Mehrparvar",
+      "creator": "Acrobat PDFMaker 11 for Word",
+      "producer": "Adobe PDF Library 11.0",
+      "creationDate": "D:20210316105718+03'30'",
+      "modDate": "D:20210316105737+03'30'"
+    }
+  },
+  "retrieval": {
+    "retrieved": "2026-10-19",
+    "official_url": "https://inbr.ir/upload/ghalatname/mabhas9-v5.pdf",
+    "official_category_url": "https://inbr.ir/category/اصلاحیه-مباحث/",
+    "direct_retrieval": {
+      "attempted": "2026-10-19",
+      "result": "HTTP 403 (ArvanCloud): 'The request has been blocked from your IP or your location!'",
+      "body_evidence": "error page returned instead of the document"
+    },
+    "archived_copy_used": {
+      "archive": "Internet Archive Wayback Machine",
+      "capture_timestamp_utc": "20220501124845",
+      "archive_url": "https://web.archive.org/web/20220501124845id_/https://inbr.ir/upload/ghalatname/mabhas9-v5.pdf",
+      "cdx_record": "http://web.archive.org/cdx/search/cdx?url=inbr.ir/upload/ghalatname/mabhas9-v5.pdf&output=json&filter=statuscode:200",
+      "cdx_digest_sha1_base32": "XDOFGMBKXZZFPW3WNCLQFLMDOOHZZA2Z",
+      "cdx_status": "200",
+      "cdx_mimetype": "application/pdf"
+    },
+    "integrity": {
+      "downloaded_bytes": 387942,
+      "sha256": "2896f997582c3a0e25954b6baa2314ee020c285628dfb4ba352084d4abde46e0",
+      "sha1_base32_matches_wayback_digest": true
+    }
+  },
+  "resolution": {
+    "clause": "9-11-6-3-3",
+    "pdf_page": 225,
+    "printed_page": 205,
+    "item": "ب",
+    "errata_item_number": 20,
+    "original_text_as_quoted": "l_d >= (M_n / V_u + l_a)",
+    "corrected_text_as_printed": "l_d <= (M_n / V_u + l_a)",
+    "scope": "The sheet corrects the comparison direction of item (ب) only. It does not restate item (الف), the confinement conditions, the definitions of M_n, V_u or l_a, or any execution/verification requirement.",
+    "does_not_resolve": [
+      "M_n computation/scope for this check (only the generic symbol definition exists on printed p.206)",
+      "the l_a placement value at a support face (a detailing input, not derivable)",
+      "whether the clause is executable at all (no implementation contract exists)"
+    ]
+  },
+  "files": [
+    {
+      "file": "Mabhas9-v5-1399-GHALATNAME-inbr.ir.pdf",
+      "role": "official errata document (archived copy of the inbr.ir file)",
+      "bytes": 387942,
+      "sha256": "2896f997582c3a0e25954b6baa2314ee020c285628dfb4ba352084d4abde46e0"
+    },
+    {
+      "file": "errata_p1_title_and_date_450dpi.png",
+      "role": "page 1 title/date header (official title, fifth edition 1399, date 99/12/26)",
+      "bytes": 207133,
+      "sha256": "56f2ce1ffdc5352dcf4b50e10cac860d4cd28183bd61dfd400bd5d11f3ce7ccc",
+      "rendered_dpi": 450
+    },
+    {
+      "file": "errata_p2_full_300dpi.png",
+      "role": "page 2 full render, table context",
+      "bytes": 712778,
+      "sha256": "b2f4ca0c7f914ee63c5ac32a7a051f1edd2fb1e4fdc83b6bcb28bdffcbb808da",
+      "rendered_dpi": 300
+    },
+    {
+      "file": "errata_p2_item20_page205_600dpi.png",
+      "role": "item 20 row: page 205 / clause 9-11-6-3-3 item (b), original >= corrected to <=",
+      "bytes": 204899,
+      "sha256": "8f8bf9059194c9345136c62ec519ec76ac54dba533951fe5619a7b9239c207a5",
+      "rendered_dpi": 600
+    }
+  ],
+  "visually_confirmed": true,
+  "ocr_used_for": "navigation only (locating the page-205 reference); the correction was read from the rendered page image"
+}
