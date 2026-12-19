@@ -30,11 +30,33 @@ FIXTURE='{
 FAIL=0
 
 say() { printf '\n=== %s ===\n' "$*"; }
-fail() { printf 'FAIL: %s\n' "$*"; FAIL=1; }
+anno() {
+  # Emit a GitHub Actions error annotation (visible via the Checks API even
+  # when raw job logs are not fetchable from a restricted environment).
+  local msg
+  msg=$(printf '%s' "$1" | sed -e 's/%/%25/g' -e 's/\r//g' | tr '\n' '|' | cut -c1-1400)
+  echo "::error title=BeamGenius Cloudflare validation::$msg"
+}
+fail() { printf 'FAIL: %s\n' "$*"; anno "$*"; FAIL=1; }
 pass() { printf 'ok:   %s\n' "$*"; }
 
+run_stage() {
+  local name="$1"; shift
+  local log="/tmp/beamgenius-stage.log"
+  printf 'running: %s\n' "$name"
+  if "$@" >"$log" 2>&1; then
+    pass "$name"
+    return 0
+  fi
+  local code=$?
+  echo "----- $name (log tail) -----"
+  tail -n 80 "$log" || true
+  anno "$name failed (exit $code): $(tail -c 1200 "$log")"
+  exit 1
+}
+
 say "1/5 pywrangler sync (vendor Pyodide packages)"
-uv run pywrangler sync
+run_stage "pywrangler sync" uv run pywrangler sync
 if [ -d python_modules ]; then
   echo "python_modules size: $(du -sh python_modules | cut -f1)"
 fi
@@ -42,7 +64,17 @@ fi
 say "2/5 start local Worker runtime (pywrangler dev)"
 setsid uv run pywrangler dev --port 8787 > /tmp/beamgenius-wrangler-dev.log 2>&1 &
 DEV_PID=$!
-cleanup() { kill -- "-$DEV_PID" 2>/dev/null || true; }
+cleanup() {
+  kill -- "-$DEV_PID" 2>/dev/null || true
+  if [ -n "${GITHUB_STEP_SUMMARY:-}" ] && [ -f /tmp/beamgenius-wrangler-dev.log ]; then
+    {
+      echo "### pywrangler dev log (tail)"
+      echo '```'
+      tail -n 50 /tmp/beamgenius-wrangler-dev.log || true
+      echo '```'
+    } >> "$GITHUB_STEP_SUMMARY"
+  fi
+}
 trap cleanup EXIT
 
 for _ in $(seq 1 120); do
@@ -51,14 +83,16 @@ for _ in $(seq 1 120); do
   fi
   if ! kill -0 "$DEV_PID" 2>/dev/null; then
     echo "pywrangler dev exited early; log:"
-    cat /tmp/beamgenius-wrangler-dev.log
+    tail -n 120 /tmp/beamgenius-wrangler-dev.log || true
+    anno "pywrangler dev exited early: $(tail -c 1200 /tmp/beamgenius-wrangler-dev.log)"
     exit 1
   fi
   sleep 1
 done
 curl -sf "$BASE_URL/api/health" > /dev/null || {
   echo "worker did not become healthy within 120s; log:"
-  cat /tmp/beamgenius-wrangler-dev.log
+  tail -n 120 /tmp/beamgenius-wrangler-dev.log || true
+  anno "worker not healthy within 120s: $(tail -c 1200 /tmp/beamgenius-wrangler-dev.log)"
   exit 1
 }
 pass "worker runtime is up at $BASE_URL"
